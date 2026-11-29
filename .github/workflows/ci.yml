@@ -148,7 +148,8 @@ jobs:
 
   purchase-browser:
     name: Purchase preparation browser QA - no payment
-    runs-on: ubuntu-latest
+    # Playwright 1.58.2 does not support the Ubuntu 26.04 runner.
+    runs-on: ubuntu-24.04
     timeout-minutes: 6
     permissions:
       contents: read

@@ -33,7 +33,7 @@ try{
    return {calls,failure:{stage:failure.stage,paid:failure.paid,reconcile:failure.reconciliationRequired},waiting:{stage:waiting.stage,code:waiting.error.code,reconcile:waiting.reconciliationRequired}};
  });
  assert.deepEqual(bridge,{calls:2,failure:{stage:'outcome_unknown',paid:null,reconcile:true},waiting:{stage:'outcome_unknown',code:'aborted',reconcile:true}});
- assert.equal(await page.title(),'API購入準備 — KG-NINJA');assert.equal(await page.evaluate(()=>document.compatMode),'CSS1Compat');assert.equal(await page.locator('#prepare').isDisabled(),true);
+ assert.equal(await page.title(),'コマンドエラー診断API・購入準備 — Agent Error Fix Receipt');assert.equal(await page.getByRole('link',{name:'無料の固定サンプルを見る'}).getAttribute('href'),'https://api.kgninja.dev/fix-error/preview');assert.equal(await page.evaluate(()=>document.compatMode),'CSS1Compat');assert.equal(await page.locator('#prepare').isDisabled(),true);
  await page.locator('#reviewed').check();await page.locator('#prepare').click();assert.equal(await page.locator('#prepared').isVisible(),true);
  await page.locator('#copy-command').click();
  // Clipboard writes resolve asynchronously; verify completion, not merely a click.
