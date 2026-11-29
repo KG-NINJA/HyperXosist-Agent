@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="既存5つのx402 APIの入力をブラウザ内で確認し、承認した1回の購入コマンドを準備。価格は1回0.01 USDC。自動送金・入力のアップロードはしません。">
+<meta name="description" content="失敗したコマンドやビルドの原因候補、確認コマンド、再試行手順をJSONで返す診断API。固定サンプルは無料。個別診断はBase上で1回0.01 USDC。">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
-<title>API購入準備 — KG-NINJA</title>
+<title>コマンドエラー診断API・購入準備 — Agent Error Fix Receipt</title>
 <link rel="canonical" href="https://kg-ninja.github.io/HyperXosist-Agent/first-purchase.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/purchase-preparer.css">
@@ -17,8 +17,10 @@
 <main>
 <section class="intro">
 <div class="eyebrow">PREPARE ONE REQUEST · NO AUTO PAYMENT</div>
-<h1>必要な処理を、1回だけ。</h1>
-<p class="lead">用途と入力を確認し、既存ウォレットで実行する購入コマンドを作成します。ここでの準備は無料です。</p>
+<h1>コマンドエラー診断API・購入準備</h1>
+<p class="lead"><strong lang="en">Agent Error Fix Receipt</strong> は、失敗したコマンドやビルドのエラーを1件ずつ診断します。原因候補、次に確認するコマンド、再試行手順、リスク、再発防止のヒントをJSONで返します。修復の実行や解決の保証はしません。</p>
+<p><a href="https://api.kgninja.dev/fix-error/preview" target="_blank" rel="noopener noreferrer">無料の固定サンプルを見る</a>。サンプルは入力を送らずに読めます。個別診断だけがBase上で1回0.01 USDCです。</p>
+<p class="lead">以下では、この診断を含む5つのAPIの購入コマンドを無料で準備できます。</p>
 <p class="privacy">入力はこのタブ内で処理します。自動送信・保存・アクセス解析はしません。ウォレットの接続や署名はこの画面では行いません。</p>
 </section>
 <noscript><p class="notice">JavaScriptが無効です。<a href="services.html">静的な購入ガイド</a>と<a href="service-offers.json">機械向け仕様</a>をご利用ください。</p></noscript>
