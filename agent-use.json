@@ -178,6 +178,8 @@
     "testSuite": "test/agent-api.test.js",
     "signalToFixPipeline": "signal-to-fix-pipeline.json",
     "paidExecutionScript": "paid-execution.js",
+    "fixErrorClient": "fix-error-client.mjs",
+    "fixErrorSdkGuide": "docs/FIX_ERROR_SDK.md",
     "siteToolsAdapter": "webmcp.js",
     "accessPolicy": "access-policy.json"
   },

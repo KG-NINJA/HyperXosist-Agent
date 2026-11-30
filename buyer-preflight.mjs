@@ -84,10 +84,17 @@ export function inspectInput(catalog,id,text) {
   let data;
   try { data=validateCatalog(catalog); } catch { return fail('catalog_unavailable'); }
   const offer=data.services.find(s=>s.id===id);if(!offer)return fail('catalog_unavailable');
+  const checked=inspectRequest(id,text,offer.request_schema);
+  return checked.ok?{...checked,resource:offer.resource}:checked;
+}
+export function inspectFixErrorInput(text,schema) {
+  return inspectRequest('fix-error',text,schema);
+}
+function inspectRequest(id,text,schema) {
   if(typeof text!=='string'||new TextEncoder().encode(text).length>MAX_BYTES)return fail('input_too_large');
   let input;try{input=JSON.parse(text);}catch{return fail('invalid_json');}
   if(!record(input))return fail('object_required');
-  if(!matches(input,offer.request_schema))return fail('schema_mismatch');
+  if(!matches(input,schema))return fail('schema_mismatch');
   if(sensitiveTree(input))return fail('secret_detected');
   if(id==='fix-error'&&![input.error,input.log].some(v=>typeof v==='string'&&v.trim()))return fail('failure_evidence_required');
   if(id==='shell-risk-check'&&!input.command?.trim())return fail('empty_command');
@@ -97,7 +104,7 @@ export function inspectInput(catalog,id,text) {
     if(!input.keywords?.trim())return fail('empty_keywords');
     for(const key of ['minFaves','minRetweets'])if(Object.hasOwn(input,key)&&!(typeof input[key]==='number'?Number.isSafeInteger(input[key])&&input[key]>=0:/^(0|[1-9]\d{0,14})$/.test(input[key])))return fail('invalid_numeric_filter');
   }
-  return {ok:true,input,body:JSON.stringify(input),service:id,resource:offer.resource};
+  return {ok:true,input,body:JSON.stringify(input),service:id};
 }
 export function shellQuote(value) {
   if(typeof value!=='string'||value.includes('\0'))throw new Error('invalid_shell_value');
