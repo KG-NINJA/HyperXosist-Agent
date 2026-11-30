@@ -183,7 +183,7 @@ Only the buyer's approved wallet host can authorize spending and disclosure. The
 
 ## Human Error Fix Service (65 USDC on Base; pending seller release)
 
-For recurring coding-agent loops and specific build/CI failures that the free preview or 0.01 USDC receipt cannot resolve, a human operator reviews one redacted failure and returns a fix plan and a proposed patch where feasible. Target: two business days after confirmed payment; no guaranteed resolution or repository access.
+For recurring coding-agent loops and specific build/CI failures that the free preview or 0.01 USDC receipt cannot resolve, the owner manually reviews one redacted failure and delivers a fix plan and a proposed patch where feasible within two business days after confirmed payment. Full refund if not delivered on time; buyer data deleted 30 days after delivery. No guaranteed resolution or repository access.
 
 - Machine-readable offer: https://kg-ninja.github.io/HyperXosist-Agent/agent-use.json (`paidErrorFixService`)
 - After release, free terms and unsigned x402 quote: https://api.kgninja.dev/error-fix-service (`GET` for terms, `POST` for quote).

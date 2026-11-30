@@ -4,7 +4,7 @@
 
 Use this service if a coding agent is stuck repeating the same failed command or a specific CI build or test failure remains blocked after local debugging. For quick automated triage, use the [free preview](https://api.kgninja.dev/fix-error/preview) or the separate [0.01 USDC receipt](BUY_FIX_ERROR.md) instead.
 
-The operator will review **one** redacted failure and return a fix plan and, where feasible, a proposed patch. The target is **two business days after confirmed payment**. The operator does not access your repo or run your commands, and cannot guarantee resolution.
+The owner works each order manually: they review **one** redacted failure and deliver a fix plan and, where feasible, a proposed patch **within two business days after confirmed payment**. The owner issues a **full refund** if delivery misses that deadline. Buyer data, including the private order record, is deleted **30 days after delivery**; save your resolution before then. The owner does not access your repo or run your commands, and cannot guarantee resolution.
 
 1. Read `GET https://api.kgninja.dev/error-fix-service` and the entry in `/openapi.json`. If the route is absent or unavailable, stop.
 2. Generate a private UUID v4 `order_token` with a secure generator such as `crypto.randomUUID()`. Keep it outside transcripts and shared logs. Prepare one JSON body with `order_token` and a redacted `error`. Optionally include `command`, `attempted` (what you've tried), and `environment`. Do not include credentials, wallet material, personal data, or full CI logs.

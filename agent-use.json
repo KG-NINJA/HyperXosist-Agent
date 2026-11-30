@@ -541,7 +541,12 @@
       "resource": "https://api.kgninja.dev/error-fix-service/status",
       "credential": "order_token"
     },
-    "fulfillmentTarget": "2 business days after confirmed payment (target)",
+    "fulfillment": {
+      "provider": "owner_manual",
+      "deliveryDeadline": "2 business days after confirmed payment",
+      "buyerDataDeletion": "30 days after delivery",
+      "refundIfLate": "full refund"
+    },
     "instructions": "Check the free offer's available flag and current contract first. Submit a redacted error and a fresh private UUID v4 order token without payment proof. After trusted wallet approval, resend exactly the same body with PAYMENT-SIGNATURE. Keep the token private for status/recovery. A 202 queues a human review, not a completed fix. If a signed submission is ambiguous, check order status and reconcile before any new payment.",
     "remoteMcpToolAdded": false,
     "guide": "docs/BUY_ERROR_FIX_SERVICE.md"

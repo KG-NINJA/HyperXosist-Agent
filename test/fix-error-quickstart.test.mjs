@@ -34,6 +34,12 @@ test('human fix service is a separate, explicitly authorized x402 offer', () => 
   assert.equal(offer.remoteMcpToolAdded, false);
   assert.match(offer.description, /rerunning the same failing command/);
   assert.match(read(offer.guide), /two business days after confirmed payment/);
+  assert.deepEqual(offer.fulfillment, {
+    provider: 'owner_manual',
+    deliveryDeadline: '2 business days after confirmed payment',
+    buyerDataDeletion: '30 days after delivery',
+    refundIfLate: 'full refund'
+  });
 });
 test('description is usable and within the documented Bazaar limit', () => {
   assert.ok(recipe.description.length > 100 && recipe.description.length <= 500);

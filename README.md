@@ -422,7 +422,7 @@ Get rule-based triage for a failed command. Start with the [free preview](https:
 
 ### Error Fix Service — 65 USDC on Base (pending seller release)
 
-If your coding agent keeps rerunning the same failed command, or a specific CI failure still blocks you after local triage, order a human review of one redacted failure. The operator delivers a fix plan and, where feasible, a proposed patch; the target is two business days after confirmed payment. There is no repository access or guaranteed resolution. The 0.01 USDC automated receipt remains a separate offer.
+If your coding agent keeps rerunning the same failed command, or a specific CI failure still blocks you after local triage, send one redacted failure. The owner works each order manually and delivers a fix plan and, where feasible, a proposed patch within two business days after confirmed payment. If delivery is late, the owner issues a full refund. Buyer data is deleted 30 days after delivery. There is no repository access or guaranteed resolution. The 0.01 USDC automated receipt remains a separate offer.
 
 Agents can discover the proposed offer in [`agent-use.json`](agent-use.json) and use the [HTTP purchase and status guide](docs/BUY_ERROR_FIX_SERVICE.md). This offer is not live until the seller releases and enables it. The existing receipt SDK and MCP tool do not purchase this service.
 
