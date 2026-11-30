@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { changed, collect, readSnapshot, render, summarize } from '../scripts/refresh-seo-geo.mjs';
+import { alreadyProposed, changed, collect, readSnapshot, render, summarize } from '../scripts/refresh-seo-geo.mjs';
 
 const fixtures = JSON.parse(readFileSync(new URL('./fixtures/seo-geo-records.json', import.meta.url), 'utf8'));
 const html = readFileSync(new URL('../seo-geo.html', import.meta.url), 'utf8');
@@ -83,4 +83,33 @@ test('ignores generated time, unrelated revisions and order, but detects measure
   after.records[0].metrics.referral_visits.after = 0;
   assert.match(summarize(before, after), /referral_visits.*1 record/);
   assert.equal(changed(before, { records: [] }), true);
+});
+
+test('an identical refresh PR must include current main to suppress a fresh proposal', () => {
+  const latest = collect(remote());
+  const currentMain = structuredClone(latest);
+  currentMain.records[0].metrics.indexed_pages.after = 1;
+  latest.records[0].metrics.indexed_pages.after = 2;
+  assert.equal(changed(currentMain, latest), true);
+
+  const publicRepo = 'KG-NINJA/HyperXosist-Agent';
+  const previousMain = 'c'.repeat(40);
+  function github(mergeBase) {
+    const endpoints = new Map([
+      ['pulls?state=open&base=main&per_page=100', [{ head: head('devin/1796050020-seo-geo-refresh', publicRepo) }]],
+      [`contents/seo-geo.html?ref=${prSha}`, {
+        encoding: 'base64',
+        content: Buffer.from(render(html, latest, '2026-11-30T09:00:00.000Z')).toString('base64')
+      }],
+      [`compare/${mainSha}...${prSha}?per_page=1`, { merge_base_commit: { sha: mergeBase } }]
+    ]);
+    return (repo, endpoint) => {
+      assert.equal(repo, publicRepo);
+      assert.ok(endpoints.has(endpoint), `Unexpected request: ${endpoint}`);
+      return endpoints.get(endpoint);
+    };
+  }
+
+  assert.equal(alreadyProposed(latest, mainSha, github(previousMain)), false);
+  assert.equal(alreadyProposed(latest, mainSha, github(mainSha)), true);
 });

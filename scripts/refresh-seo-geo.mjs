@@ -190,11 +190,12 @@ function publish(before, after, html, now, base) {
     '--title', title, '--body', summarize(before, after)));
 }
 
-function alreadyProposed(after) {
-  const pulls = api(PUBLIC, 'pulls?state=open&base=main&per_page=100', true);
+export function alreadyProposed(after, base, read = api) {
+  const pulls = read(PUBLIC, 'pulls?state=open&base=main&per_page=100', true);
   return pulls.some(({ head }) => head.repo?.full_name === PUBLIC
     && REFRESH_BRANCH.test(head.ref) && SHA.test(head.sha)
-    && !changed(readSnapshot(decode(api(PUBLIC, `contents/${PAGE}?ref=${head.sha}`))), after));
+    && !changed(readSnapshot(decode(read(PUBLIC, `contents/${PAGE}?ref=${head.sha}`))), after)
+    && read(PUBLIC, `compare/${base}...${head.sha}?per_page=1`).merge_base_commit.sha === base);
 }
 
 function main(args) {
@@ -218,7 +219,7 @@ function main(args) {
     : readFileSync(resolve(ROOT, PAGE), 'utf8');
   const before = readSnapshot(html);
   const after = collect();
-  if (!changed(before, after) || (mode === '--pr' && alreadyProposed(after))) {
+  if (!changed(before, after) || (mode === '--pr' && alreadyProposed(after, base))) {
     console.log('no change');
     return 0;
   }

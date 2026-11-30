@@ -11,9 +11,9 @@ to private `KG-NINJA/GrowthOS` and permission to push a branch and open a PR in
 `KG-NINJA/HyperXosist-Agent`. The command uses the existing authentication; no
 new secret, GitHub Pro, or private Pages deployment is needed.
 
-The command compares against public `main`, skips an identical open refresh PR,
-and prints `no change` when there is nothing new to propose. Otherwise it
-pushes a dedicated branch and opens a dated PR. It never pushes to `main` or
+The command compares against public `main`, skips an identical open refresh PR
+that includes current `main`, and prints `no change` when there is nothing new to
+propose. Otherwise it pushes a dedicated branch and opens a dated PR. It never pushes to `main` or
 merges; GitHub Pages picks up the refresh after the PR is merged.
 
 For local review, `npm run seo-geo:refresh -- --check` does not write and returns
