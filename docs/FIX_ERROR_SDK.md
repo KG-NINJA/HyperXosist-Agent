@@ -22,8 +22,12 @@ const quote = await requestFixErrorReceipt(input, { fetch: globalThis.fetch });
 ```
 
 The SDK accepts `error` (required, nonblank) and optional string `command` and
-`environment`. For payment, supply a fetch configured by the trusted wallet
-host. The official v2 wrapper is
+`environment`. Browsers can request an unsigned quote only. Purchases are
+supported from Node.js and other server runtimes: the official wrapper adds
+`Access-Control-Expose-Headers` to the signed POST, and the seller's CORS
+policy does not allow that request header.
+
+For payment, supply a fetch configured by the trusted wallet host. The official v2 wrapper is
 [`wrapFetchWithPayment` from `@x402/fetch`](https://www.npmjs.com/package/@x402/fetch)
 (not the deprecated v1 `x402-fetch`):
 
