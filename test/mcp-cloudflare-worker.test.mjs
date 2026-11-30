@@ -128,7 +128,7 @@ const callFixError = async args => (await (await send('/mcp', 'tools/call', { na
 
 test('public A2A card describes only Bearer-authenticated JSON-RPC quotes', async () => {
   const path = '/.well-known/agent-card.json';
-  const response = await worker.fetch(request(path), publicEnv);
+  const response = await worker.fetch(new Request(`https://mcp.kgninja.dev${path}`), publicEnv);
   assert.equal(response.status, 200);
   const card = await response.json();
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
@@ -145,8 +145,18 @@ test('public A2A card describes only Bearer-authenticated JSON-RPC quotes', asyn
   assert.deepEqual(card.security, [{ bearerAuth: [] }]);
   assert.deepEqual(card.skills.map(skill => skill.id), ['fix-error-receipt']);
   assert.match(card.skills[0].description, /0\.01 USDC.*https:\/\/api\.kgninja\.dev\/payment-options\.json/);
-  const discovery = await (await worker.fetch(request('/.well-known/mcp.json'), publicEnv)).json();
+  const discovery = await (await worker.fetch(new Request('https://mcp.kgninja.dev/.well-known/mcp.json'), publicEnv)).json();
   assert.equal(discovery.a2aAgentCard, `https://mcp.kgninja.dev${path}`);
+});
+
+test('A2A discovery keeps the staging host in both endpoint links', async () => {
+  const origin = 'https://hyperxosist-remote-mcp-staging.example.com';
+  const staging = { ...env, HYPERXOSIST_MCP_PAYMENT_ENVIRONMENT: 'staging' };
+  const cardPath = '/.well-known/agent-card.json';
+  const card = await (await worker.fetch(new Request(origin + cardPath), staging)).json();
+  const mcp = await (await worker.fetch(new Request(origin + '/.well-known/mcp.json'), staging)).json();
+  assert.equal(card.url, origin + '/a2a');
+  assert.equal(mcp.a2aAgentCard, origin + cardPath);
 });
 
 test('A2A requires Bearer auth in public-free mode and does not send unsupported requests', async t => {

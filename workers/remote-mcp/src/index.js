@@ -1,7 +1,7 @@
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import core from '../../../mcp/core.js';
 import tools from '../../../mcp/tools.js';
-import { A2A_PATH, AGENT_CARD_PATH, AGENT_CARD_URL, agentCard, handleA2A } from './a2a.js';
+import { A2A_PATH, AGENT_CARD_PATH, agentCardFor, handleA2A } from './a2a.js';
 import {
   clientFamily,
   consumeQuota,
@@ -122,7 +122,7 @@ export default {
 
     const isA2A = url.pathname === A2A_PATH;
     if (url.pathname === AGENT_CARD_PATH && request.method === 'GET') {
-      return withRequestId(Response.json(agentCard, {
+      return withRequestId(Response.json(agentCardFor(url.origin), {
         headers: { 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' },
       }), requestId);
     }
@@ -134,7 +134,7 @@ export default {
         version,
         endpoint: 'https://mcp.kgninja.dev/mcp',
         healthEndpoint: 'https://mcp.kgninja.dev/health',
-        a2aAgentCard: AGENT_CARD_URL,
+        a2aAgentCard: `${url.origin}${AGENT_CARD_PATH}`,
         canonicalOpenApi: 'https://api.kgninja.dev/openapi.json',
         paymentOptions: 'https://api.kgninja.dev/payment-options.json',
         sourceOfTruth: 'openapi',

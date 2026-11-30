@@ -3,15 +3,13 @@ import core from '../../../mcp/core.js';
 
 export const AGENT_CARD_PATH = '/.well-known/agent-card.json';
 export const A2A_PATH = '/a2a';
-export const AGENT_CARD_URL = `https://mcp.kgninja.dev${AGENT_CARD_PATH}`;
 const jsonMode = 'application/json';
 
-export const agentCard = {
+const agentCard = {
   protocolVersion: '0.3.0',
   name: 'HyperXosist-Agent',
   description: 'Obtain an unsigned x402 quote for the Agent Error Fix Receipt.',
   version: core.version,
-  url: `https://mcp.kgninja.dev${A2A_PATH}`,
   preferredTransport: 'JSONRPC',
   capabilities: { streaming: false, pushNotifications: false, stateTransitionHistory: false },
   defaultInputModes: [jsonMode],
@@ -25,6 +23,10 @@ export const agentCard = {
     tags: ['command-error', 'x402', 'quote'],
   }],
 };
+
+export function agentCardFor(origin) {
+  return { ...agentCard, url: `${origin}${A2A_PATH}` };
+}
 
 function hasOnlyKeys(value, keys) {
   return !!value && typeof value === 'object' && !Array.isArray(value) &&
