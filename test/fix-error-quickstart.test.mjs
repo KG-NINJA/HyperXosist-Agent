@@ -15,6 +15,33 @@ test('existing resource identity is unchanged', () => {
   assert.equal(recipe.source_of_truth, 'https://api.kgninja.dev/openapi.json');
   assert.equal(recipe.scope.avu_required, false);
 });
+test('human fix service is a separate, explicitly authorized x402 offer', () => {
+  const offer = JSON.parse(read('agent-use.json')).paidErrorFixService;
+  assert.equal(offer.availability, 'live');
+  assert.equal(offer.resource, 'https://api.kgninja.dev/error-fix-service');
+  assert.notEqual(offer.resource, recipe.resource);
+  assert.equal(offer.lowerCostReceipt, recipe.resource);
+  assert.equal(offer.freePreview, recipe.free_preview);
+  assert.equal(offer.method, 'POST');
+  assert.deepEqual(offer.requiredInput, ['order_token', 'error']);
+  assert.equal(offer.payment.network, recipe.payment.network);
+  assert.equal(offer.payment.amountAtomic, '65000000');
+  assert.equal(offer.payment.hostAuthorizationRequired, true);
+  assert.equal(offer.payment.automaticPurchase, false);
+  assert.equal(offer.unsignedStatus, 402);
+  assert.equal(offer.acceptedOrderStatus, 202);
+  assert.equal(offer.statusLookup.resource, `${offer.resource}/status`);
+  assert.equal(offer.remoteMcpToolAdded, false);
+  assert.match(offer.description, /rerunning the same failing command/);
+  assert.match(read(offer.guide), /two business days after confirmed payment/);
+  assert.match(read(offer.guide), /Before purchase, check that .* reports `available: true`/);
+  assert.deepEqual(offer.fulfillment, {
+    provider: 'owner_manual',
+    deliveryDeadline: '2 business days after confirmed payment',
+    buyerDataDeletion: '30 days after delivery',
+    refundIfLate: 'full refund'
+  });
+});
 test('description is usable and within the documented Bazaar limit', () => {
   assert.ok(recipe.description.length > 100 && recipe.description.length <= 500);
   assert.match(recipe.description, /rule-based/);

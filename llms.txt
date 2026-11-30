@@ -180,3 +180,12 @@ When a build, deployment or shell command fails and structured next-step triage 
 - Operator's unpaid readiness checks: docs/FIX_ERROR_READINESS.md
 
 Only the buyer's approved wallet host can authorize spending and disclosure. The example cap is 0.01 Base USDC per call, not a daily budget or permission to buy. Preserve the exact resource, recipient, request and live challenge. Stop and reconcile uncertain outcomes rather than paying again. AVU availability is not a prerequisite. No claim is made that a buyer is an AI or that reading this guide creates revenue.
+
+## Human Error Fix Service (65 USDC on Base; live)
+
+For recurring coding-agent loops and specific build/CI failures that the free preview or 0.01 USDC receipt cannot resolve, the owner manually reviews one redacted failure and delivers a fix plan and a proposed patch where feasible within two business days after confirmed payment. Full refund if not delivered on time; buyer data deleted 30 days after delivery. No guaranteed resolution or repository access.
+
+- Machine-readable offer: https://kg-ninja.github.io/HyperXosist-Agent/agent-use.json (`paidErrorFixService`)
+- Live terms and unsigned x402 quote: https://api.kgninja.dev/error-fix-service (`GET` for terms, `POST` for quote). Check that `GET` returns `available: true` before purchase.
+- Use a private buyer-generated UUID v4 `order_token`; after a signed submission, check `/error-fix-service/status` with the same token before considering any other payment.
+- This is a direct HTTP offer, not the existing receipt or an MCP purchase tool. The wallet host must independently approve the 65 USDC spend.
