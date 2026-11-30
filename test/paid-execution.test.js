@@ -59,6 +59,24 @@ function fakeResponse(status, body, headers = {}) {
   const signature = encoded({ payload: 'synthetic-not-a-real-signature' });
   const signed = fetch => ({paymentSignature: signature, confirmPayment: true, fetch});
   const headers = () => ({'PAYMENT-RESPONSE': encoded(fixture.settlement())});
+  await test('manual redirect responses are network failures without retrying', async () => {
+    for (const response of [
+      () => Response.redirect('https://example.invalid/hyperxosist-query', 302),
+      () => new Response(null, {status: 304}),
+      () => ({status: 0, type: 'opaqueredirect'}),
+    ]) {
+      for (const confirmed of [false, true]) {
+        const requests = [];
+        const fetch = async (_url, init) => { requests.push(init); return response(); };
+        const result = await PaidExecution.execute({keywords: 'Acme'}, confirmed ? signed(fetch) : {fetch});
+        assert.deepStrictEqual(requests.map(init => init.redirect), ['manual']);
+        assert.strictEqual(result.status, 0);
+        assert.strictEqual(result.error.code, 'network_error');
+        assert.strictEqual(result.reconciliationRequired, confirmed);
+        assert.strictEqual(result.automaticRetryAllowed, false);
+      }
+    }
+  });
   await test('signature alone never implies settlement; correct delivery stays available for reconciliation', async () => {
     const result = await PaidExecution.execute({keywords:'Acme'}, signed(async()=>fakeResponse(200,fixture.output())));
     assert.strictEqual(result.paid,null); assert.strictEqual(result.stage,'outcome_unknown');

@@ -46,8 +46,6 @@ Raw tokens are never logged. `HYPERXOSIST_MCP_ALLOWED_ORIGINS` remains closed by
 
 ## Local verification
 
-`global_fetch_strictly_public` routes seller requests to the public `api.kgninja.dev` Worker, even though it shares the Cloudflare zone with Remote MCP.
-
 Wrangler requires Node.js 22 or newer for this Worker package. The root package remains compatible with Node.js 18 or newer.
 
 ```bash

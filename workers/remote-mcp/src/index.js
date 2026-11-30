@@ -2,7 +2,6 @@ import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/
 import core from '../../../mcp/core.js';
 import tools from '../../../mcp/tools.js';
 import { A2A_PATH, AGENT_CARD_PATH, agentCardFor, handleA2A } from './a2a.js';
-import { createSellerFetch } from './seller-fetch.js';
 import {
   clientFamily,
   consumeQuota,
@@ -251,14 +250,12 @@ export default {
     }
 
     const operation = isA2A ? 'a2a' : requestOperation(parsedBody, toolNames);
-    const sellerFetch = createSellerFetch(env);
     let server;
     let transport;
     try {
       if (isA2A) {
         const response = await handleA2A(parsedBody, {
           paymentEnvironment: env.HYPERXOSIST_PAYMENT_ENVIRONMENT,
-          fetch: sellerFetch,
           signal: request.signal,
           headers,
         });
@@ -267,7 +264,6 @@ export default {
       }
       server = await createMcpServer({
         paymentEnvironment: env.HYPERXOSIST_PAYMENT_ENVIRONMENT || 'production',
-        fetch: sellerFetch,
       });
       transport = new WebStandardStreamableHTTPServerTransport({
         sessionIdGenerator: undefined,

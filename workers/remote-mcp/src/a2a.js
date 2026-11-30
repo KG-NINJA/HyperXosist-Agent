@@ -39,7 +39,7 @@ function acceptsJson(mode) {
   return mime === jsonMode || mime === 'application/*' || mime === '*/*';
 }
 
-export async function handleA2A(body, { paymentEnvironment, signal, headers, fetch }) {
+export async function handleA2A(body, { paymentEnvironment, signal, headers }) {
   const id = body?.id;
   const validId = typeof id === 'string' || typeof id === 'number' || id === null;
   const reply = payload => Response.json({ jsonrpc: '2.0', id: validId ? id : null, ...payload }, { headers });
@@ -64,7 +64,7 @@ export async function handleA2A(body, { paymentEnvironment, signal, headers, fet
   if (Array.isArray(outputModes) && outputModes.length > 0 && !outputModes.some(acceptsJson)) {
     return error(-32005, 'Incompatible content types');
   }
-  const quote = await executeFixError(part.data, { serverPaymentEnvironment: paymentEnvironment, signal, fetch });
+  const quote = await executeFixError(part.data, { serverPaymentEnvironment: paymentEnvironment, signal });
   if (quote.error === 'invalid_input') return error(-32602, 'Invalid Fix Error input.');
   if (!quote.paymentRequired) return error(-32603, 'Fix Error quote unavailable.', { code: quote.error });
   return reply({

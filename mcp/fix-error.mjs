@@ -46,9 +46,12 @@ export async function executeFixError(input, options = {}) {
     response = await boundedWait(() => {
       attempted = true;
       return fetchImpl(url, {
-        method, headers, body, redirect: 'error', credentials: 'omit', signal: abort.signal,
+        method, headers, body, redirect: 'manual', credentials: 'omit', signal: abort.signal,
       });
     }, abort.signal);
+    if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
+      return failure('invalid_or_unavailable_response');
+    }
     if (response.status === 402) {
       const paymentRequired = decodeBase64Json(response.headers.get(paymentHeaders.paymentRequired));
       if (paymentRequired?.x402Version !== 2 || paymentRequired.resource?.url !== url ||

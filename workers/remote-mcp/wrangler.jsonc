@@ -4,8 +4,7 @@
   "main": "src/index.js",
   "compatibility_date": "2026-07-11",
   "compatibility_flags": [
-    "nodejs_compat",
-    "global_fetch_strictly_public"
+    "nodejs_compat"
   ],
   "workers_dev": true,
   "vars": {
@@ -27,12 +26,6 @@
     },
     "production": {
       "name": "hyperxosist-remote-mcp-production",
-      "services": [
-        {
-          "binding": "SELLER",
-          "service": "kg-ninja-x402-revenue-gate-mainnet-staging"
-        }
-      ],
       "vars": {
         "HYPERXOSIST_MCP_ALLOWED_ORIGINS": "",
         "HYPERXOSIST_MCP_ALLOWED_HOSTS": "mcp.kgninja.dev",
