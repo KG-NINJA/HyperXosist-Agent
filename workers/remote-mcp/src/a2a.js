@@ -33,6 +33,12 @@ function hasOnlyKeys(value, keys) {
     Object.keys(value).every(key => keys.includes(key));
 }
 
+function acceptsJson(mode) {
+  if (typeof mode !== 'string') return false;
+  const mime = mode.split(';', 1)[0].trim().toLowerCase();
+  return mime === jsonMode || mime === 'application/*' || mime === '*/*';
+}
+
 export async function handleA2A(body, { paymentEnvironment, signal, headers }) {
   const id = body?.id;
   const validId = typeof id === 'string' || typeof id === 'number' || id === null;
@@ -55,7 +61,7 @@ export async function handleA2A(body, { paymentEnvironment, signal, headers }) {
     return error(-32602, 'Expected one user message with one data part.');
   }
   const outputModes = body.params.configuration?.acceptedOutputModes;
-  if (Array.isArray(outputModes) && outputModes.length > 0 && !outputModes.includes(jsonMode)) {
+  if (Array.isArray(outputModes) && outputModes.length > 0 && !outputModes.some(acceptsJson)) {
     return error(-32005, 'Incompatible content types');
   }
   const quote = await executeFixError(part.data, { serverPaymentEnvironment: paymentEnvironment, signal });

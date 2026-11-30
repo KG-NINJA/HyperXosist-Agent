@@ -190,6 +190,16 @@ test('A2A rejects unsupported output modes before requesting a quote', async t =
   assert.equal(fetch.mock.callCount(), 0);
 });
 
+test('A2A accepts JSON MIME variants and wildcards', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', mockQuote);
+  for (const mode of ['Application/JSON; charset=utf-8', 'application/*', '*/*']) {
+    const params = { ...a2aParams(input), configuration: { acceptedOutputModes: ['text/plain', mode] } };
+    const { result } = await (await send('/a2a', 'message/send', params)).json();
+    assert.deepEqual(result.parts[0].data, { resource: FIX_ERROR, paymentRequired: terms });
+  }
+  assert.equal(fetch.mock.callCount(), 3);
+});
+
 test('A2A sends one unsigned POST and returns requirements in a result message', async t => {
   const fetch = t.mock.method(globalThis, 'fetch', mockQuote);
   const params = a2aParams(input);
