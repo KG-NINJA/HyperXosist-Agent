@@ -174,7 +174,15 @@ test('A2A requires Bearer auth in public-free mode and does not send unsupported
 
 test('A2A sends one unsigned POST and returns requirements in a result message', async t => {
   const fetch = t.mock.method(globalThis, 'fetch', mockQuote);
-  const response = await send('/a2a', 'message/send', a2aParams(input));
+  const params = a2aParams(input);
+  params.configuration = { acceptedOutputModes: ['application/json'] };
+  params.metadata = { client: 'a2a-sdk' };
+  Object.assign(params.message, {
+    contextId: 'context', taskId: 'task', referenceTaskIds: ['related-task'], metadata: { source: 'test' },
+    extensions: ['https://example.com/extension'],
+  });
+  params.message.parts[0].metadata = { format: 'fix-error' };
+  const response = await send('/a2a', 'message/send', params);
   assert.equal(response.status, 200);
   const { id, result } = await response.json();
   assert.equal(id, 4);

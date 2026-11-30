@@ -45,10 +45,11 @@ export async function handleA2A(body, { paymentEnvironment, signal, headers }) {
   if (body.method !== 'message/send') return error(-32601, 'Method not found');
   const message = body.params?.message;
   const part = message?.parts?.[0];
-  if (!hasOnlyKeys(body.params, ['message']) || !hasOnlyKeys(message, ['kind', 'role', 'messageId', 'parts']) ||
+  if (!hasOnlyKeys(body.params, ['message', 'configuration', 'metadata']) ||
+      !hasOnlyKeys(message, ['kind', 'role', 'messageId', 'parts', 'contextId', 'taskId', 'referenceTaskIds', 'metadata', 'extensions']) ||
       message.kind !== 'message' || message.role !== 'user' || typeof message.messageId !== 'string' ||
       !message.messageId || !Array.isArray(message.parts) || message.parts.length !== 1 ||
-      !hasOnlyKeys(part, ['kind', 'data']) || part.kind !== 'data') {
+      !hasOnlyKeys(part, ['kind', 'data', 'metadata']) || part.kind !== 'data') {
     return error(-32602, 'Expected one user message with one data part.');
   }
   const quote = await executeFixError(part.data, { serverPaymentEnvironment: paymentEnvironment, signal });
