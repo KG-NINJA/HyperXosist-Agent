@@ -23,6 +23,9 @@ changed. Build time and commit SHA churn alone don't cause a new refresh.
 
 ## GrowthOS record contract
 
+The GrowthOS handoffs track this contract for [dot (#24)](https://github.com/KG-NINJA/GrowthOS/issues/24)
+and [Muse (#25)](https://github.com/KG-NINJA/GrowthOS/issues/25).
+
 - Use `experiments/<agent>/EXP-YYYYMMDD-<agent>-<slug>.json` with matching
   `experiment_id` and `agent_id` (`dot` or `muse`) and a UTC
   `timestamp_utc`. Use a non-sensitive slug: the GitHub record link is public,
