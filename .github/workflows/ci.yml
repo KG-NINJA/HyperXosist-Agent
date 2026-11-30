@@ -50,6 +50,9 @@ jobs:
           npm run test:marketplace
           npm run marketplace:demo
 
+      - name: Validate Fix Error SDK without purchase
+        run: node --test test/fix-error-client.test.mjs
+
       - name: Run local stdio MCP integration tests
         run: npm run test:mcp
 
