@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { fixErrorToolSchema } from '../fix-error-client.mjs';
+import core from '../mcp/core.js';
 
 globalThis.crypto ??= webcrypto;
 const { default: worker } = await import('../workers/remote-mcp/src/index.js');
@@ -30,7 +33,7 @@ test('Cloudflare Worker advertises free tools and the x402 paid execution tool',
     'hyperxosist_filter_signals',
     'hyperxosist_build_handoff',
   ]);
-  assert.deepEqual(body.paidTools, ['hyperxosist_execute']);
+  assert.deepEqual(body.paidTools, ['hyperxosist_execute', 'hyperxosist_fix_error']);
   assert.equal(body.paidExecution.tool, 'hyperxosist_execute');
   assert.equal(body.paidExecution.paymentSignatureHeader, 'PAYMENT-SIGNATURE');
 });
@@ -94,3 +97,160 @@ test('KV quota blocks a user after the configured daily limit', async () => {
   assert.equal((await consumeQuota({ MCP_USAGE_KV: kv }, user, new Date('2026-07-12T00:00:00Z'))).allowed, false);
 });
 
+const FIX_ERROR = 'https://api.kgninja.dev/fix-error';
+const TOOL = 'hyperxosist_fix_error';
+const input = { command: 'npm run build', error: 'Synthetic failure marker for no-log test', environment: 'test' };
+const signature = Buffer.from('synthetic proof marker, not a real x402 signature').toString('base64');
+const terms = {
+  x402Version: 2,
+  resource: { url: FIX_ERROR },
+  accepts: [{ scheme: 'exact', network: 'eip155:8453', amount: '10000' }],
+};
+const encoded = value => Buffer.from(JSON.stringify(value)).toString('base64');
+const mockQuote = () => new Response(null, { status: 402, headers: { 'PAYMENT-REQUIRED': encoded(terms) } });
+const publicEnv = { ...env, HYPERXOSIST_MCP_PUBLIC_FREE_ACCESS: 'true' };
+const send = (path, method, params, token = 'test-token', overrides = publicEnv) => worker.fetch(
+  request(path, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json, text/event-stream',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 4, method, params }),
+  }),
+  overrides,
+);
+const a2aParams = data => ({
+  message: { kind: 'message', role: 'user', messageId: 'buyer-message', parts: [{ kind: 'data', data }] },
+});
+const callFixError = async args => (await (await send('/mcp', 'tools/call', { name: TOOL, arguments: args }, '')).json()).result.structuredContent;
+
+test('public A2A card describes only Bearer-authenticated JSON-RPC quotes', async () => {
+  const path = '/.well-known/agent-card.json';
+  const response = await worker.fetch(request(path), publicEnv);
+  assert.equal(response.status, 200);
+  const card = await response.json();
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(card.version, pkg.version);
+  assert.equal(card.protocolVersion, '0.3.0');
+  assert.equal(card.name, 'HyperXosist-Agent');
+  assert.match(card.description, /unsigned/);
+  assert.equal(card.url, 'https://mcp.kgninja.dev/a2a');
+  assert.equal(card.preferredTransport, 'JSONRPC');
+  assert.deepEqual(card.defaultInputModes, ['application/json']);
+  assert.deepEqual(card.defaultOutputModes, ['application/json']);
+  assert.deepEqual(card.capabilities, { streaming: false, pushNotifications: false, stateTransitionHistory: false });
+  assert.deepEqual(card.securitySchemes, { bearerAuth: { type: 'http', scheme: 'bearer' } });
+  assert.deepEqual(card.security, [{ bearerAuth: [] }]);
+  assert.deepEqual(card.skills.map(skill => skill.id), ['fix-error-receipt']);
+  assert.match(card.skills[0].description, /0\.01 USDC.*https:\/\/api\.kgninja\.dev\/payment-options\.json/);
+  const discovery = await (await worker.fetch(request('/.well-known/mcp.json'), publicEnv)).json();
+  assert.equal(discovery.a2aAgentCard, `https://mcp.kgninja.dev${path}`);
+});
+
+test('A2A requires Bearer auth in public-free mode and does not send unsupported requests', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', mockQuote);
+  for (const token of ['', 'wrong-token']) {
+    const response = await send('/a2a', 'message/send', a2aParams(input), token);
+    assert.equal(response.status, 401);
+    assert.match(response.headers.get('www-authenticate'), /^Bearer /);
+  }
+  assert.equal((await send('/a2a', 'message/send', a2aParams(input), '', {
+    ...publicEnv, HYPERXOSIST_MCP_TOKEN: '',
+  })).status, 503);
+  const unsupported = await (await send('/a2a', 'message/stream', a2aParams(input))).json();
+  assert.deepEqual(unsupported, { jsonrpc: '2.0', id: 4, error: { code: -32601, message: 'Method not found' } });
+  for (const data of [{ ...input, paymentSignature: signature }, {}, { error: ' ' }]) {
+    const invalid = await (await send('/a2a', 'message/send', a2aParams(data))).json();
+    assert.equal(invalid.error.code, -32602);
+  }
+  const staged = await (await send('/a2a', 'message/send', a2aParams(input), 'test-token', {
+    ...publicEnv, HYPERXOSIST_PAYMENT_ENVIRONMENT: 'staging',
+  })).json();
+  assert.equal(staged.error.data.code, 'payment_configuration_unavailable');
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test('A2A sends one unsigned POST and returns requirements in a result message', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', mockQuote);
+  const response = await send('/a2a', 'message/send', a2aParams(input));
+  assert.equal(response.status, 200);
+  const { id, result } = await response.json();
+  assert.equal(id, 4);
+  assert.equal(result.kind, 'message');
+  assert.equal(result.role, 'agent');
+  assert.ok(result.messageId);
+  assert.deepEqual(result.parts, [{ kind: 'data', data: { resource: FIX_ERROR, paymentRequired: terms } }]);
+  assert.equal(fetch.mock.callCount(), 1);
+  const [url, init] = fetch.mock.calls[0].arguments;
+  assert.equal(url, FIX_ERROR);
+  assert.equal(init.method, 'POST');
+  assert.equal(init.headers['PAYMENT-SIGNATURE'], undefined);
+  assert.deepEqual(JSON.parse(init.body), input);
+});
+
+test('MCP lists the paid Fix Error schema, returns an unsigned quote and refuses unconfirmed proofs', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', mockQuote);
+  const list = await (await send('/mcp', 'tools/list', {}, '')).json();
+  const definition = list.result.tools.find(tool => tool.name === TOOL);
+  assert.deepEqual(definition.annotations, list.result.tools.find(tool => tool.name === 'hyperxosist_execute').annotations);
+  const { confirmPayment, ...properties } = fixErrorToolSchema.properties;
+  assert.deepEqual(definition.inputSchema.properties.input.properties, properties);
+  assert.deepEqual(definition.inputSchema.properties.input.required, ['error']);
+  assert.equal((await callFixError({ input, paymentSignature: signature })).error, 'payment_confirmation_required');
+  assert.equal((await callFixError({ input })).status, 402);
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.equal(fetch.mock.calls[0].arguments[1].headers['PAYMENT-SIGNATURE'], undefined);
+  const staged = core.createToolDispatcher(undefined, { paymentEnvironment: 'staging' });
+  const stagedResult = await staged(TOOL, { input, paymentEnvironment: 'production' });
+  assert.equal(stagedResult.structuredContent.error, 'payment_configuration_unavailable');
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+test('MCP signed Fix Error sends one bound POST, parses the receipt and logs no proof or body', async t => {
+  const logs = t.mock.method(console, 'log', () => {});
+  const receipt = {
+    root_cause: 'Missing dependency', next_command: 'npm ci', retry_plan: ['Review the lockfile'],
+    risk_note: 'Review first', prevention_note: 'Commit the lockfile', generated_at: '2026-09-07T00:00:00Z',
+  };
+  const settlement = { success: true };
+  const fetch = t.mock.method(globalThis, 'fetch', () => Response.json({
+    status: 'paid', service: 'Agent Error Fix Receipt', version: 'synthetic', mode: 'mainnet', network: 'eip155:8453',
+    real_revenue: false, input_received: true, request_id: 'synthetic', revenue_proof_log: 'synthetic',
+    durable_revenue_log: false, post_payment_retry_path: 'Do not repurchase', receipt,
+  }, { headers: { 'PAYMENT-RESPONSE': encoded(settlement) } }));
+  const result = await callFixError({ input, paymentSignature: signature, confirmPayment: true });
+  assert.deepEqual(result, { ok: true, status: 200, receipt, paymentResponse: settlement, settlementEvidence: 'unverified' });
+  assert.equal(fetch.mock.callCount(), 1);
+  const [url, init] = fetch.mock.calls[0].arguments;
+  assert.equal(url, FIX_ERROR);
+  assert.equal(init.method, 'POST');
+  assert.equal(init.redirect, 'error');
+  assert.equal(init.headers['PAYMENT-SIGNATURE'], signature);
+  assert.deepEqual(JSON.parse(init.body), input);
+  assert.ok(logs.mock.callCount() > 0);
+  await send('/mcp', signature, { name: input.error }, '');
+  await send('/mcp', 'tools/call', { name: input.error, arguments: {} }, '');
+  const logged = JSON.stringify(logs.mock.calls.map(call => call.arguments));
+  for (const value of [signature, ...Object.values(input)]) assert.ok(!logged.includes(value));
+});
+
+test('MCP signed Fix Error requires reconciliation on ambiguous results without retrying', async () => {
+  for (const fetch of [
+    () => { throw new Error('synthetic fetch failure'); },
+    () => new Promise(() => {}),
+    () => new Response('invalid receipt', { status: 200 }),
+    mockQuote,
+  ]) {
+    let attempts = 0;
+    const dispatch = core.createToolDispatcher(undefined, {
+      fetch: (...args) => { attempts += 1; return fetch(...args); },
+      timeoutMs: 20,
+    });
+    const { structuredContent } = await dispatch(TOOL, { input, paymentSignature: signature, confirmPayment: true });
+    assert.equal(structuredContent.ok, false);
+    assert.equal(structuredContent.reconcileBeforeRetry, true);
+    assert.equal(attempts, 1);
+  }
+});

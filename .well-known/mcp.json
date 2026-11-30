@@ -3,6 +3,8 @@
   "version": "2.6.0",
   "endpoint": "https://mcp.kgninja.dev/mcp",
   "healthEndpoint": "https://mcp.kgninja.dev/health",
+  "a2aAgentCard": "https://mcp.kgninja.dev/.well-known/agent-card.json",
+  "a2aDeploymentStatus": "pending-production-worker-deploy",
   "canonicalOpenApi": "https://api.kgninja.dev/openapi.json",
   "paymentOptions": "https://api.kgninja.dev/payment-options.json",
   "sourceOfTruth": "openapi",
@@ -57,7 +59,8 @@
   "paidTools": [],
   "accessPolicy": "https://kg-ninja.github.io/HyperXosist-Agent/access-policy.json",
   "codeReadyPaidTools": [
-    "hyperxosist_execute"
+    "hyperxosist_execute",
+    "hyperxosist_fix_error"
   ],
   "paidToolDeploymentStatus": "pending-production-worker-deploy",
   "deploymentStatus": {

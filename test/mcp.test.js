@@ -47,12 +47,13 @@ function runTest() {
         assert.strictEqual(response.id, 1);
         const tools = response.result.tools;
         assert.ok(Array.isArray(tools));
-        assert.strictEqual(tools.length, 4);
+        assert.strictEqual(tools.length, 5);
         const toolNames = tools.map(t => t.name).sort();
         assert.deepStrictEqual(toolNames, [
           'hyperxosist_build_handoff',
           'hyperxosist_execute',
           'hyperxosist_filter_signals',
+          'hyperxosist_fix_error',
           'hyperxosist_search_plan'
         ]);
         console.log('✓ tools/list verified successfully.');

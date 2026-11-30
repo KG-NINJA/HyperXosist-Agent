@@ -232,5 +232,6 @@
       return failure(result, code);
     } finally { abort.cleanup(); }
   }
-  return Object.freeze({version: VERSION, type: TYPE, headers: HEADER_NAMES, execute, decodeBase64Json, normalizeSignature});
+  return Object.freeze({version: VERSION, type: TYPE, headers: HEADER_NAMES, execute, decodeBase64Json, normalizeSignature,
+    createAbortState, boundedWait, readResponseBody, cancelBody});
 });

@@ -90,6 +90,26 @@ export function inspectInput(catalog,id,text) {
 export function inspectFixErrorInput(text,schema) {
   return inspectRequest('fix-error',text,schema);
 }
+export const fixErrorRequestSchema = freeze({
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    command: { type: 'string' },
+    error: { type: 'string' },
+    environment: { type: 'string' },
+  },
+  required: ['error'],
+});
+export function buildFixErrorRequest(input) {
+  const result = inspectFixErrorInput(JSON.stringify(input), fixErrorRequestSchema);
+  if (!result.ok) throw new TypeError(result.code);
+  return {
+    url: 'https://api.kgninja.dev/fix-error',
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: result.body,
+  };
+}
 function inspectRequest(id,text,schema) {
   if(typeof text!=='string'||new TextEncoder().encode(text).length>MAX_BYTES)return fail('input_too_large');
   let input;try{input=JSON.parse(text);}catch{return fail('invalid_json');}

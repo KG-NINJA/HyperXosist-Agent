@@ -73,10 +73,13 @@ async function tokenMatchesConstantTime(suppliedToken, expectedToken) {
   return difference === 0;
 }
 
-function requestOperation(body) {
-  const method = body && typeof body.method === 'string' ? body.method : 'unknown';
-  const tool = body?.params && typeof body.params.name === 'string' ? body.params.name : '';
-  return tool ? `${method}:${tool}` : method;
+function requestOperation(body, toolNames) {
+  const method = body?.method;
+  if (method === 'tools/call') {
+    const tool = body.params?.name;
+    return toolNames.has(tool) ? `tools/call:${tool}` : 'tools/call';
+  }
+  return ['initialize', 'notifications/initialized', 'ping', 'tools/list'].includes(method) ? method : 'unknown';
 }
 
 function clientFamily(request) {

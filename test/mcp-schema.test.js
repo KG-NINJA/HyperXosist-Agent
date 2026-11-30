@@ -5,7 +5,7 @@ const { TOOL_DEFINITIONS } = require('../mcp/tools.js');
 const { createToolDispatcher } = require('../mcp/core.js');
 
 async function main() {
-  assert.strictEqual(TOOL_DEFINITIONS.length, 4);
+  assert.strictEqual(TOOL_DEFINITIONS.length, 5);
   for (const tool of TOOL_DEFINITIONS) {
     assert.strictEqual(tool.inputSchema.type, 'object');
     assert.strictEqual(tool.inputSchema.additionalProperties, false);
@@ -15,7 +15,7 @@ async function main() {
     assert.strictEqual(typeof tool.annotations.destructiveHint, 'boolean');
   }
 
-  const free = TOOL_DEFINITIONS.filter((tool) => tool.name !== 'hyperxosist_execute');
+  const free = TOOL_DEFINITIONS.filter((tool) => !['hyperxosist_execute', 'hyperxosist_fix_error'].includes(tool.name));
   assert.ok(free.every((tool) => tool.annotations.readOnlyHint === true));
   const paid = TOOL_DEFINITIONS.find((tool) => tool.name === 'hyperxosist_execute');
   assert.strictEqual(paid.annotations.readOnlyHint, false);

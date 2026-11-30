@@ -43,21 +43,23 @@ assert.deepEqual(access.surfaces.webMcp.paidTools, [paidTool]);
 
 assert.deepEqual(discovery.freeTools, freeTools);
 assert.deepEqual(discovery.paidTools, []);
-assert.deepEqual(discovery.codeReadyPaidTools, [paidTool]);
+assert.deepEqual(discovery.codeReadyPaidTools, [paidTool, 'hyperxosist_fix_error']);
 assert.equal(discovery.paidToolDeploymentStatus, 'pending-production-worker-deploy');
 assert.deepEqual(catalog.tools, freeTools);
 assert.deepEqual(catalog.pendingDeploymentTools, [paidTool]);
 assert.deepEqual(catalog.codeReadyTools, [...freeTools, paidTool]);
 assert.deepEqual(agentUse.remoteMcp.deployedTools, freeTools);
 assert.deepEqual(agentUse.remoteMcp.paidTools, []);
-assert.deepEqual(agentUse.remoteMcp.codeReadyPaidTools, [paidTool]);
+assert.deepEqual(agentUse.remoteMcp.codeReadyPaidTools, [paidTool, 'hyperxosist_fix_error']);
+assert.equal(discovery.a2aAgentCard, 'https://mcp.kgninja.dev/.well-known/agent-card.json');
+assert.equal(agentUse.remoteMcp.a2aAgentCard, discovery.a2aAgentCard);
 assert.equal(agentUse.remoteMcp.paidToolDeploymentStatus, 'pending-production-worker-deploy');
 assert.deepEqual(agentTools.remoteMcp.deployedTools, freeTools);
 assert.deepEqual(agentTools.remoteMcp.paidTools, []);
 assert.deepEqual(agentTools.remoteMcp.codeReadyPaidTools, [paidTool]);
 assert.equal(access.surfaces.remoteMcp.paidToolDeploymentStatus, 'pending-production-worker-deploy');
 
-assert.deepEqual(TOOL_DEFINITIONS.map((tool) => tool.name), [...freeTools, paidTool]);
+assert.deepEqual(TOOL_DEFINITIONS.map((tool) => tool.name), [...freeTools, paidTool, 'hyperxosist_fix_error']);
 assert.equal(TOOL_DEFINITIONS.find((tool) => tool.name === paidTool).annotations.readOnlyHint, false);
 assert.equal(TOOL_DEFINITIONS.find((tool) => tool.name === paidTool).annotations.destructiveHint, true);
 

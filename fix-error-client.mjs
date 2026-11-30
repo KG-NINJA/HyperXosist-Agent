@@ -1,41 +1,20 @@
-import { inspectFixErrorInput } from './buyer-preflight.mjs';
+import { buildFixErrorRequest, fixErrorRequestSchema } from './buyer-preflight.mjs';
 import { readFixErrorReceipt } from './fix-error-response.mjs';
 
-const resource = 'https://api.kgninja.dev/fix-error';
-const requestSchema = {
-  type: 'object',
-  additionalProperties: false,
-  properties: {
-    command: Object.freeze({ type: 'string' }),
-    error: Object.freeze({ type: 'string' }),
-    environment: Object.freeze({ type: 'string' }),
-  },
-  required: Object.freeze(['error']),
-};
+export { buildFixErrorRequest };
 
 export const fixErrorToolSchema = Object.freeze({
-  ...requestSchema,
+  ...fixErrorRequestSchema,
   properties: Object.freeze({
-    ...requestSchema.properties,
+    ...fixErrorRequestSchema.properties,
     confirmPayment: Object.freeze({
       type: 'boolean',
       const: true,
       description: 'Set only after the operator approved disclosure and this exact purchase.',
     }),
   }),
-  required: Object.freeze([...requestSchema.required, 'confirmPayment']),
+  required: Object.freeze([...fixErrorRequestSchema.required, 'confirmPayment']),
 });
-
-export function buildFixErrorRequest(input) {
-  const result = inspectFixErrorInput(JSON.stringify(input), requestSchema);
-  if (!result.ok) throw new TypeError(result.code);
-  return {
-    url: resource,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: result.body,
-  };
-}
 
 function decodeHeader(value) {
   if (!value) return null;

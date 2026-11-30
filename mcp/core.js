@@ -3,6 +3,7 @@
 const HyperXosistAgent = require('../agent-api.js');
 const HyperXosistPaidExecution = require('../paid-execution.js');
 const { COMMERCE_GUIDANCE, PAYMENT_POLICY, TOOL_DEFINITIONS } = require('./tools.js');
+const { version } = require('../package.json');
 
 function errorResult(message) {
   return {
@@ -146,6 +147,22 @@ function createToolDispatcher(agent = HyperXosistAgent, options = {}) {
         return successResult(execution);
       }
 
+      if (name === 'hyperxosist_fix_error') {
+        if (!args || !validObject(args.input)) {
+          return errorResult("'input' must be a JSON object.");
+        }
+        const { executeFixError } = await import('./fix-error.mjs');
+        return successResult(await executeFixError(args.input, {
+          paymentEnvironment: args.paymentEnvironment,
+          serverPaymentEnvironment: options.paymentEnvironment,
+          paymentSignature: args.paymentSignature,
+          confirmPayment: args.confirmPayment,
+          fetch: options.fetch,
+          signal: options.signal,
+          timeoutMs: options.timeoutMs,
+        }));
+      }
+
       return errorResult(`Unknown tool '${String(name)}'.`);
     } catch (_error) {
       return errorResult('Internal tool error.');
@@ -161,7 +178,7 @@ async function createMcpServer(options = {}) {
   const dispatchTool = createToolDispatcher(options.agent, options);
 
   const server = new Server(
-    { name: 'hyperxosist-mcp-server', version: require('../package.json').version },
+    { name: 'hyperxosist-mcp-server', version },
     { capabilities: { tools: {} } }
   );
 
@@ -182,4 +199,5 @@ module.exports = {
   createToolDispatcher,
   errorResult,
   successResult,
+  version,
 };

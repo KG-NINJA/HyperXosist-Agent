@@ -1,5 +1,7 @@
 'use strict';
 
+const { request_schema: fixErrorRequest } = require('../fix-error-quickstart.json');
+
 const PAYMENT_POLICY = Object.freeze({
   planning: 'free',
   filtering: 'free',
@@ -237,6 +239,56 @@ const TOOL_DEFINITIONS = [
       additionalProperties: false,
     },
     outputSchema: EXECUTE_OUTPUT_SCHEMA,
+    annotations: PAID_EXECUTION_ANNOTATIONS,
+  },
+  {
+    name: 'hyperxosist_fix_error',
+    description: 'Paid / open-world: sends a redacted command failure to the Agent Error Fix Receipt API (0.01 USDC on Base; see https://api.kgninja.dev/payment-options.json). Omit paymentSignature for one unsigned quote. Forward an authorized proof only with confirmPayment=true. Do not retry an ambiguous purchase or execute suggested commands.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        input: {
+          ...fixErrorRequest,
+          properties: {
+            command: fixErrorRequest.properties.command,
+            error: fixErrorRequest.properties.error,
+            environment: fixErrorRequest.properties.environment,
+          },
+          required: ['error'],
+        },
+        paymentSignature: {
+          type: 'string',
+          minLength: 1,
+          description: 'Optional opaque Base64 x402 v2 PAYMENT-SIGNATURE. Not a private key.',
+        },
+        confirmPayment: {
+          type: 'boolean',
+          description: 'Must be true before paymentSignature is transmitted.',
+        },
+        paymentEnvironment: {
+          type: 'string',
+          enum: ['production', 'staging'],
+          description: 'Defaults to the server environment. No Fix Error endpoint is configured for staging.',
+        },
+      },
+      required: ['input'],
+      additionalProperties: false,
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['ok'],
+      properties: {
+        ok: { type: 'boolean' },
+        status: { type: 'integer' },
+        error: { type: 'string' },
+        resource: { type: 'string' },
+        paymentRequired: { type: 'object' },
+        paymentResponse: { type: 'object' },
+        receipt: { type: 'object' },
+        settlementEvidence: { const: 'unverified' },
+        reconcileBeforeRetry: { type: 'boolean' },
+      },
+    },
     annotations: PAID_EXECUTION_ANNOTATIONS,
   },
 ];

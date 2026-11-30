@@ -24,6 +24,7 @@
       environment: selected.name,
       baseUrl: selected.baseUrl,
       paymentEndpoint: `${selected.baseUrl}/hyperxosist-query`,
+      ...(selected.name === 'production' ? { fixErrorEndpoint: 'https://api.kgninja.dev/fix-error' } : {}),
       paymentOptionsEndpoint: `${selected.baseUrl}/payment-options.json`,
       pricingEndpoint: `${selected.baseUrl}/pricing.json`,
       discoveryEndpoint: `${selected.baseUrl}/agent.json`,

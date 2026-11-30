@@ -22,7 +22,7 @@ function fakeResponse(status, body, headers = {}) {
 }
 
 async function main() {
-  assert.strictEqual(TOOL_DEFINITIONS.length, 4);
+  assert.strictEqual(TOOL_DEFINITIONS.length, 5);
   const paidDefinition = TOOL_DEFINITIONS.find((tool) => tool.name === 'hyperxosist_execute');
   assert.ok(paidDefinition);
   assert.strictEqual(paidDefinition.annotations.readOnlyHint, false);
