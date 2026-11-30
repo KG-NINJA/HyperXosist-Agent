@@ -48,6 +48,25 @@ function decodeHeader(value) {
   }
 }
 
+function combineAbortSignals(first, second) {
+  if (!first || !second || first === second) return { signal: first ?? second };
+  const sources = [first, second];
+  if (typeof AbortSignal.any === 'function') return { signal: AbortSignal.any(sources) };
+
+  const controller = new AbortController();
+  const forwardAbort = event => controller.abort(event.target.reason);
+  for (const source of sources) {
+    if (source.aborted) controller.abort(source.reason);
+    else source.addEventListener('abort', forwardAbort, { once: true });
+  }
+  return {
+    signal: controller.signal,
+    dispose: () => {
+      for (const source of sources) source.removeEventListener('abort', forwardAbort);
+    },
+  };
+}
+
 export async function requestFixErrorReceipt(input, { fetch, channel = 'sdk', signal, mode = 'quote' } = {}) {
   const { url, ...request } = buildFixErrorRequest(input);
   if (typeof fetch !== 'function') throw new TypeError('caller_supplied_fetch_required');
@@ -61,8 +80,9 @@ export async function requestFixErrorReceipt(input, { fetch, channel = 'sdk', si
     request.headers['User-Agent'] = `hyperxosist-fix-error-client/${version} (channel=${channel})`;
   }
 
+  const deadline = combineAbortSignals(signal, AbortSignal.timeout(30_000));
   try {
-    const response = await fetch(url, { ...request, redirect: 'error', signal: signal ?? AbortSignal.timeout(30_000) });
+    const response = await fetch(url, { ...request, redirect: 'error', signal: deadline.signal });
     const { status } = response;
     if (status === 402) {
       const paymentRequired = decodeHeader(response.headers.get('PAYMENT-REQUIRED'));
@@ -86,6 +106,8 @@ export async function requestFixErrorReceipt(input, { fetch, channel = 'sdk', si
     };
   } catch {
     return { ok: false, reconcileBeforeRetry: true };
+  } finally {
+    deadline.dispose?.();
   }
 }
 
@@ -99,20 +121,11 @@ function executeWith(options) {
       return { ok: false, error: 'confirm_payment_required' };
     }
     const { confirmPayment, ...input } = args;
-    if (!signal || !options.signal || signal === options.signal) {
-      return requestFixErrorReceipt(input, { ...purchaseOptions, signal: signal ?? options.signal });
-    }
-    const controller = new AbortController();
-    const sources = [options.signal, signal];
-    const forwardAbort = event => controller.abort(event.target.reason);
-    for (const source of sources) {
-      if (source.aborted) controller.abort(source.reason);
-      else source.addEventListener('abort', forwardAbort, { once: true });
-    }
+    const cancellation = combineAbortSignals(options.signal, signal);
     try {
-      return await requestFixErrorReceipt(input, { ...purchaseOptions, signal: controller.signal });
+      return await requestFixErrorReceipt(input, { ...purchaseOptions, signal: cancellation.signal });
     } finally {
-      for (const source of sources) source.removeEventListener('abort', forwardAbort);
+      cancellation.dispose?.();
     }
   };
 }

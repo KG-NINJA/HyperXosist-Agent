@@ -147,6 +147,29 @@ test('does not retry on transport error, timeout or incomplete delivery', async 
   }
 });
 
+test('the default deadline still aborts when a caller supplies a signal', async t => {
+  const caller = new AbortController();
+  const deadline = new AbortController();
+  const reason = new DOMException('Default deadline', 'TimeoutError');
+  const timeout = t.mock.method(AbortSignal, 'timeout', () => deadline.signal);
+  let attempts = 0;
+  let observed;
+  const fetch = async (_, { signal }) => {
+    attempts++;
+    deadline.abort(reason);
+    observed = signal.reason;
+    signal.throwIfAborted();
+  };
+
+  assert.deepEqual(await requestFixErrorReceipt(input, { fetch, signal: caller.signal }), {
+    ok: false, reconcileBeforeRetry: true,
+  });
+  assert.deepEqual(timeout.mock.calls.map(call => call.arguments), [[30_000]]);
+  assert.equal(attempts, 1);
+  assert.equal(observed, reason);
+  assert.equal(caller.signal.aborted, false);
+});
+
 test('all tool adapters share the schema and require explicit true before calling fetch', async () => {
   let calls = 0;
   const fetch = async (_, { body }) => {
@@ -190,7 +213,7 @@ test('each adapter forwards the framework cancellation signal', async () => {
   const signal = AbortSignal.abort(new DOMException('Cancelled', 'AbortError'));
   let attempts = 0;
   const fetch = async (_, request) => {
-    assert.equal(request.signal, signal);
+    assert.equal(request.signal.reason, signal.reason);
     attempts++;
     request.signal.throwIfAborted();
   };
