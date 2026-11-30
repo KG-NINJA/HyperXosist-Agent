@@ -420,6 +420,12 @@ Free MCP planning and handoff tools do not perform external collection. Human br
 
 Get rule-based triage for a failed command. Start with the [free preview](https://api.kgninja.dev/fix-error/preview) and prefer local troubleshooting when sufficient. See the [purchase guide](docs/BUY_FIX_ERROR.md) or the [JavaScript SDK and agent-framework adapters](docs/FIX_ERROR_SDK.md) for the existing x402 route.
 
+### Error Fix Service — 65 USDC on Base (pending seller release)
+
+If your coding agent keeps rerunning the same failed command, or a specific CI failure still blocks you after local triage, order a human review of one redacted failure. The operator delivers a fix plan and, where feasible, a proposed patch; the target is two business days after confirmed payment. There is no repository access or guaranteed resolution. The 0.01 USDC automated receipt remains a separate offer.
+
+Agents can discover the proposed offer in [`agent-use.json`](agent-use.json) and use the [HTTP purchase and status guide](docs/BUY_ERROR_FIX_SERVICE.md). This offer is not live until the seller releases and enables it. The existing receipt SDK and MCP tool do not purchase this service.
+
 ## Optional signed artifact receipt
 
 When a downstream agent or audit workflow requires a service-signed record of an artifact digest check, use the opt-in [AVU buyer adapter](docs/AVU_BUYER.md). Handoff remains free; local-only checks make no network calls. The adapter checks availability, precheck digests, bound x402 terms and signed delivery. A buyer-owned wallet must explicitly authorize payment.
