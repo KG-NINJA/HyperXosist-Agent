@@ -1,0 +1,37 @@
+{
+  "dot": {
+    "agent_id": "dot",
+    "experiment_id": "EXP-20261130-dot-search",
+    "timestamp_utc": "2026-11-30T03:00:00Z",
+    "acquisition_channel": "seo-geo",
+    "baseline": { "indexed_pages": null, "pre_release_owned_urls_top_8_per_query": [0, null, 7] },
+    "measured_results": {
+      "indexed_pages": 0,
+      "ranking_queries": true,
+      "ai_answer_mentions": -3,
+      "referral_visits": "900",
+      "post_release_owned_urls_top_8_per_query": [0, 8, 9, -1],
+      "net_revenue_usd": 999999,
+      "customer_name": "PRIVATE_EXAMPLE_CUSTOMER"
+    },
+    "notes": "PRIVATE_EXAMPLE_NOTES",
+    "evidence": [{ "source_url": "https://example.test/PRIVATE_EXAMPLE_EVIDENCE" }],
+    "credential": "PRIVATE_EXAMPLE_CREDENTIAL"
+  },
+  "museSeo": {
+    "agent_id": "muse",
+    "experiment_id": "EXP-20261130-muse-ai",
+    "timestamp_utc": "2026-11-30T04:00:00Z",
+    "acquisition_channel": "geo",
+    "baseline": { "ai_answer_mentions": 0 },
+    "measured_results": { "ai_answer_mentions": 2 }
+  },
+  "museCommunity": {
+    "agent_id": "muse",
+    "experiment_id": "EXP-20261130-muse-community",
+    "timestamp_utc": "2026-11-30T05:00:00Z",
+    "acquisition_channel": "community",
+    "baseline": {},
+    "measured_results": { "referral_visits": 5, "attributable_paid_calls": 4, "thread_replies": 7 }
+  }
+}
