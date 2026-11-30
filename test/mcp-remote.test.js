@@ -34,6 +34,7 @@ async function main() {
         'hyperxosist_build_handoff',
         'hyperxosist_execute',
         'hyperxosist_filter_signals',
+        'hyperxosist_fix_error',
         'hyperxosist_search_plan',
       ]
     );

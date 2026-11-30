@@ -1,5 +1,7 @@
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import core from '../../../mcp/core.js';
+import tools from '../../../mcp/tools.js';
+import { A2A_PATH, AGENT_CARD_PATH, agentCardFor, handleA2A } from './a2a.js';
 import {
   clientFamily,
   consumeQuota,
@@ -9,7 +11,9 @@ import {
   requestOperation,
 } from './telemetry.js';
 
-const { createMcpServer } = core;
+const { createMcpServer, version } = core;
+const paidTools = tools.TOOL_DEFINITIONS.filter(tool => !tool.annotations.readOnlyHint).map(tool => tool.name);
+const toolNames = new Set(tools.TOOL_DEFINITIONS.map(tool => tool.name));
 const MAX_BODY_BYTES = 1024 * 1024;
 
 function splitCsv(value) {
@@ -116,13 +120,21 @@ export default {
       errorCode,
     });
 
+    const isA2A = url.pathname === A2A_PATH;
+    if (url.pathname === AGENT_CARD_PATH && request.method === 'GET') {
+      return withRequestId(Response.json(agentCardFor(url.origin), {
+        headers: { 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' },
+      }), requestId);
+    }
+
     if (url.pathname === '/.well-known/mcp.json' && request.method === 'GET') {
       const response = new Response(JSON.stringify({
         name: 'HyperXosist-Agent Remote MCP',
         description: 'X/Twitter product-feedback discovery, noise-reduced search query planning, customer pain-point detection, signal filtering, and AI-agent handoff generation.',
-        version: '2.6.0',
+        version,
         endpoint: 'https://mcp.kgninja.dev/mcp',
         healthEndpoint: 'https://mcp.kgninja.dev/health',
+        a2aAgentCard: `${url.origin}${AGENT_CARD_PATH}`,
         canonicalOpenApi: 'https://api.kgninja.dev/openapi.json',
         paymentOptions: 'https://api.kgninja.dev/payment-options.json',
         sourceOfTruth: 'openapi',
@@ -138,7 +150,7 @@ export default {
           'hyperxosist_filter_signals',
           'hyperxosist_build_handoff',
         ],
-        paidTools: ['hyperxosist_execute'],
+        paidTools,
         paidExecution: {
           tool: 'hyperxosist_execute',
           protocol: 'x402',
@@ -179,14 +191,14 @@ export default {
         paymentAnalytics: "external-x402-worker",
         publicFreeAccess,
         freeToolCount: 3,
-        paidTools: ['hyperxosist_execute'],
+        paidTools,
       }), {
         headers: { 'Cache-Control': 'no-store', 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff' },
       });
       return withRequestId(response, requestId);
     }
 
-    if (url.pathname !== '/mcp') return withRequestId(jsonError(404, -32004, 'Not found.'), requestId);
+    if (url.pathname !== '/mcp' && !isA2A) return withRequestId(jsonError(404, -32004, 'Not found.'), requestId);
     if (!requestOriginAllowed(request, allowedOrigins)) return withRequestId(jsonError(403, -32003, 'Origin not allowed.'), requestId);
     if (allowedHosts.length > 0 && !allowedHosts.includes(url.hostname)) {
       return withRequestId(jsonError(403, -32003, 'Host not allowed.'), requestId);
@@ -201,12 +213,13 @@ export default {
       headers.set('Allow', 'POST, OPTIONS');
       return withRequestId(jsonError(405, -32000, 'Method not allowed.', null, Object.fromEntries(headers)), requestId);
     }
-    if (!publicFreeAccess && !env.HYPERXOSIST_MCP_TOKEN && !env.HYPERXOSIST_MCP_TOKEN_USERS) {
+    const allowPublic = !isA2A && publicFreeAccess;
+    if (!allowPublic && !env.HYPERXOSIST_MCP_TOKEN && !env.HYPERXOSIST_MCP_TOKEN_USERS) {
       observe('mcp_configuration_error', 503, null, 'auth', 'service_not_configured');
       return withRequestId(jsonError(503, -32603, 'Service not configured.'), requestId);
     }
 
-    const identity = publicFreeAccess ? { ok: true, user: { userId: "public", plan: "free-public", status: "active", dailyLimit: 0 } } : await identifyUser(request, env);
+    const identity = allowPublic ? { ok: true, user: { userId: "public", plan: "free-public", status: "active", dailyLimit: 0 } } : await identifyUser(request, env);
     if (!identity.ok) {
       observe('mcp_auth_failure', identity.status, null, 'auth', identity.reason);
       if (identity.status === 401) headers.set('WWW-Authenticate', 'Bearer realm="hyperxosist-mcp"');
@@ -236,10 +249,19 @@ export default {
       return withRequestId(jsonError(status, code, message, null, Object.fromEntries(headers)), requestId);
     }
 
-    const operation = requestOperation(parsedBody);
+    const operation = isA2A ? 'a2a' : requestOperation(parsedBody, toolNames);
     let server;
     let transport;
     try {
+      if (isA2A) {
+        const response = await handleA2A(parsedBody, {
+          paymentEnvironment: env.HYPERXOSIST_PAYMENT_ENVIRONMENT,
+          signal: request.signal,
+          headers,
+        });
+        observe('a2a_request', response.status, identity, operation);
+        return withRequestId(response, requestId);
+      }
       server = await createMcpServer({
         paymentEnvironment: env.HYPERXOSIST_PAYMENT_ENVIRONMENT || 'production',
       });

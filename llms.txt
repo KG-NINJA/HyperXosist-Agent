@@ -46,7 +46,8 @@ Output is structured JSON and, where supported, Markdown containing search plans
 - Transport: Streamable HTTP
 - Free tools: `hyperxosist_search_plan`, `hyperxosist_filter_signals`, `hyperxosist_build_handoff`
 - Free MCP operations: `initialize`, `tools/list`, planning, filtering, and handoff
-- Paid Remote MCP tool status: `hyperxosist_execute` is code-ready but requires an explicit production Worker deployment
+- Paid Remote MCP tools `hyperxosist_execute` and `hyperxosist_fix_error` require an explicit production Worker deployment.
+- A2A Agent Card (deployment pending): https://mcp.kgninja.dev/.well-known/agent-card.json. The A2A interface requires Bearer auth, returns unsigned Fix Error quotes only, and does not accept payment proofs.
 
 Connect an MCP client to the endpoint, call `initialize`, call `tools/list`, then select the tool matching the current stage: search plan, signal filtering, or engineering handoff.
 
