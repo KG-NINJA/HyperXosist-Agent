@@ -17,7 +17,7 @@ test('existing resource identity is unchanged', () => {
 });
 test('human fix service is a separate, explicitly authorized x402 offer', () => {
   const offer = JSON.parse(read('agent-use.json')).paidErrorFixService;
-  assert.equal(offer.availability, 'pending_seller_release');
+  assert.equal(offer.availability, 'live');
   assert.equal(offer.resource, 'https://api.kgninja.dev/error-fix-service');
   assert.notEqual(offer.resource, recipe.resource);
   assert.equal(offer.lowerCostReceipt, recipe.resource);
@@ -34,6 +34,7 @@ test('human fix service is a separate, explicitly authorized x402 offer', () => 
   assert.equal(offer.remoteMcpToolAdded, false);
   assert.match(offer.description, /rerunning the same failing command/);
   assert.match(read(offer.guide), /two business days after confirmed payment/);
+  assert.match(read(offer.guide), /Before purchase, check that .* reports `available: true`/);
   assert.deepEqual(offer.fulfillment, {
     provider: 'owner_manual',
     deliveryDeadline: '2 business days after confirmed payment',

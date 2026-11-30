@@ -420,11 +420,11 @@ Free MCP planning and handoff tools do not perform external collection. Human br
 
 Get rule-based triage for a failed command. Start with the [free preview](https://api.kgninja.dev/fix-error/preview) and prefer local troubleshooting when sufficient. See the [purchase guide](docs/BUY_FIX_ERROR.md) or the [JavaScript SDK and agent-framework adapters](docs/FIX_ERROR_SDK.md) for the existing x402 route.
 
-### Error Fix Service — 65 USDC on Base (pending seller release)
+### Error Fix Service — 65 USDC on Base
 
 If your coding agent keeps rerunning the same failed command, or a specific CI failure still blocks you after local triage, send one redacted failure. The owner works each order manually and delivers a fix plan and, where feasible, a proposed patch within two business days after confirmed payment. If delivery is late, the owner issues a full refund. Buyer data is deleted 30 days after delivery. There is no repository access or guaranteed resolution. The 0.01 USDC automated receipt remains a separate offer.
 
-Agents can discover the proposed offer in [`agent-use.json`](agent-use.json) and use the [HTTP purchase and status guide](docs/BUY_ERROR_FIX_SERVICE.md). This offer is not live until the seller releases and enables it. The existing receipt SDK and MCP tool do not purchase this service.
+Agents can discover the live offer in [`agent-use.json`](agent-use.json) and use the [HTTP purchase and status guide](docs/BUY_ERROR_FIX_SERVICE.md). Before purchase, check that [the seller's offer endpoint](https://api.kgninja.dev/error-fix-service) returns `available: true`. The existing receipt SDK and MCP tool do not purchase this service.
 
 ## Optional signed artifact receipt
 

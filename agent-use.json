@@ -499,7 +499,7 @@
   },
   "paidErrorFixService": {
     "id": "error-fix-service",
-    "availability": "pending_seller_release",
+    "availability": "live",
     "description": "When a coding agent keeps rerunning the same failing command, or a specific CI build failure blocks work, submit one redacted failure for a human-written fix plan and a proposed patch where feasible.",
     "audience": [
       "coding-agent operators stuck in a repeat-failure loop",
