@@ -54,6 +54,10 @@ export async function handleA2A(body, { paymentEnvironment, signal, headers }) {
       !hasOnlyKeys(part, ['kind', 'data', 'metadata']) || part.kind !== 'data') {
     return error(-32602, 'Expected one user message with one data part.');
   }
+  const outputModes = body.params.configuration?.acceptedOutputModes;
+  if (Array.isArray(outputModes) && outputModes.length > 0 && !outputModes.includes(jsonMode)) {
+    return error(-32005, 'Incompatible content types');
+  }
   const quote = await executeFixError(part.data, { serverPaymentEnvironment: paymentEnvironment, signal });
   if (quote.error === 'invalid_input') return error(-32602, 'Invalid Fix Error input.');
   if (!quote.paymentRequired) return error(-32603, 'Fix Error quote unavailable.', { code: quote.error });

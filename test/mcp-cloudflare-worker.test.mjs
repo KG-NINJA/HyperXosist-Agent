@@ -182,6 +182,14 @@ test('A2A requires Bearer auth in public-free mode and does not send unsupported
   assert.equal(fetch.mock.callCount(), 0);
 });
 
+test('A2A rejects unsupported output modes before requesting a quote', async t => {
+  const fetch = t.mock.method(globalThis, 'fetch', mockQuote);
+  const params = { ...a2aParams(input), configuration: { acceptedOutputModes: ['text/plain'] } };
+  const { error } = await (await send('/a2a', 'message/send', params)).json();
+  assert.deepEqual(error, { code: -32005, message: 'Incompatible content types' });
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
 test('A2A sends one unsigned POST and returns requirements in a result message', async t => {
   const fetch = t.mock.method(globalThis, 'fetch', mockQuote);
   const params = a2aParams(input);
