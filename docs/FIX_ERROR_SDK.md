@@ -32,7 +32,7 @@ import { wrapFetchWithPayment } from '@x402/fetch';
 
 // Provided by your host after explicit approval of this request, not by the model or this SDK.
 const paymentFetch = wrapFetchWithPayment(hostAuthorizedTransport, hostX402Client);
-const result = await requestFixErrorReceipt(input, { fetch: paymentFetch });
+const result = await requestFixErrorReceipt(input, { fetch: paymentFetch, mode: 'purchase' });
 ```
 
 The host must pin the exact resource, request, recipient, network, asset and
@@ -48,6 +48,11 @@ quote, hand it to a host flow that can reuse it. Never resend after an unclear
 outcome. The default request timeout is 30 seconds; the host may pass an
 earlier deadline as an abort `signal`.
 
+Use the default `mode: 'quote'` only with unsigned fetch. Always set
+`mode: 'purchase'` with payment-capable fetch: a 402 in purchase mode may
+follow a signed request, so it includes `reconcileBeforeRetry: true` even
+when a challenge is available. Do not treat it as a new quote.
+
 On 200, `receipt` is parsed from the response envelope and any
 `paymentResponse` header is decoded (null if malformed).
 `settlementEvidence: "unverified"` means neither HTTP 200 nor the header
@@ -59,9 +64,9 @@ non-browser User-Agent; use a short non-sensitive label. The URL is unchanged.
 
 ## Framework tools
 
-All adapters export the same JSON input contract, `fixErrorToolSchema` (with
-`confirmPayment: true`). The tool is paid/open-world. Only expose it with a
-host-approved, spend-limited fetch; the argument gate alone is not payment
+All adapters use purchase mode and the same JSON input contract,
+`fixErrorToolSchema` (with `confirmPayment: true`). The tool is paid/open-world.
+Only expose it with a host-approved, spend-limited fetch; the argument gate alone is not payment
 authorization. Supply your framework's factories (aliased below) or omit them
 to get plain definitions for inspection or custom registration.
 

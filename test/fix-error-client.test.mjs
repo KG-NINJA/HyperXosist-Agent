@@ -58,6 +58,7 @@ test('invalid or sensitive input is rejected before it can reach fetch', async (
   }
   await assert.rejects(requestFixErrorReceipt(input), /caller_supplied_fetch_required/);
   await assert.rejects(requestFixErrorReceipt(input, { fetch, channel: 'test\r\n' }), /invalid_channel/);
+  await assert.rejects(requestFixErrorReceipt(input, { fetch, mode: 'other' }), /invalid_mode/);
 });
 
 test('one unsigned 402 decodes the quote; channel appears only in User-Agent', async () => {
@@ -95,6 +96,20 @@ test('omits User-Agent in browser window and worker runtimes', async () => {
     } finally {
       delete globalThis[key];
     }
+  }
+});
+
+test('a purchase 402 preserves any challenge but requires reconciliation', async () => {
+  for (const response of [quote(), new Response(null, { status: 402 })]) {
+    let attempts = 0;
+    const fetch = async () => { attempts++; return response; };
+    assert.deepEqual(await requestFixErrorReceipt(input, { fetch, mode: 'purchase' }), {
+      ok: false,
+      status: 402,
+      ...(response.headers.has('PAYMENT-REQUIRED') ? { paymentRequired } : {}),
+      reconcileBeforeRetry: true,
+    });
+    assert.equal(attempts, 1);
   }
 });
 
@@ -139,7 +154,7 @@ test('all tool adapters share the schema and require explicit true before callin
     assert.deepEqual(JSON.parse(body), input);
     return quote();
   };
-  const a = toOpenAIAgentsTool({ fetch });
+  const a = toOpenAIAgentsTool({ fetch, mode: 'quote' });
   const b = toVercelAITool({ fetch });
   const c = toLangChainTool({ fetch });
   assert.equal(fixErrorToolSchema.properties.confirmPayment.const, true);
@@ -151,7 +166,9 @@ test('all tool adapters share the schema and require explicit true before callin
       assert.deepEqual(await execute(invalid), { ok: false, error: 'confirm_payment_required' });
       assert.equal(calls, previous);
     }
-    assert.deepEqual(await execute({ ...input, confirmPayment: true }), { ok: false, status: 402, paymentRequired });
+    assert.deepEqual(await execute({ ...input, confirmPayment: true }), {
+      ok: false, status: 402, paymentRequired, reconcileBeforeRetry: true,
+    });
   }
   assert.equal(calls, 3);
 });
