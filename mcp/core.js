@@ -136,6 +136,7 @@ function createToolDispatcher(agent = HyperXosistAgent, options = {}) {
           return errorResult("'input' must be a JSON object.");
         }
         const execution = await HyperXosistPaidExecution.execute(args.input, {
+          sellerUserAgent: options.sellerUserAgent,
           paymentEnvironment:
             args.paymentEnvironment || options.paymentEnvironment || 'production',
           paymentSignature: args.paymentSignature,
@@ -153,6 +154,7 @@ function createToolDispatcher(agent = HyperXosistAgent, options = {}) {
         }
         const { executeFixError } = await import('./fix-error.mjs');
         return successResult(await executeFixError(args.input, {
+          sellerUserAgent: options.sellerUserAgent,
           paymentEnvironment: args.paymentEnvironment,
           serverPaymentEnvironment: options.paymentEnvironment,
           paymentSignature: args.paymentSignature,

@@ -264,6 +264,7 @@ export default {
       }
       server = await createMcpServer({
         paymentEnvironment: env.HYPERXOSIST_PAYMENT_ENVIRONMENT || 'production',
+        sellerUserAgent: `hyperxosist-fix-error-client/${version} (channel=mcp)`,
       });
       transport = new WebStandardStreamableHTTPServerTransport({
         sessionIdGenerator: undefined,

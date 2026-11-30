@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fixErrorToolSchema } from '../fix-error-client.mjs';
 import core from '../mcp/core.js';
+import paidFlow from './fixtures/paid-flow.cjs';
 
 globalThis.crypto ??= webcrypto;
 const { default: worker } = await import('../workers/remote-mcp/src/index.js');
@@ -223,7 +224,54 @@ test('A2A sends one unsigned POST and returns requirements in a result message',
   assert.equal(url, FIX_ERROR);
   assert.equal(init.method, 'POST');
   assert.equal(init.headers['PAYMENT-SIGNATURE'], undefined);
+  assert.equal(init.headers['User-Agent'], undefined);
   assert.deepEqual(JSON.parse(init.body), input);
+});
+
+test('Remote MCP tags both seller paths without forwarding caller metadata', async t => {
+  for (const { name, url, body, challenge, headers } of [
+    { name: TOOL, url: FIX_ERROR, body: input, challenge: terms, headers: {} },
+    {
+      name: 'hyperxosist_execute', url: 'https://api.kgninja.dev/hyperxosist-query',
+      body: { keywords: 'Synthetic attribution test', mode: 'live' },
+      challenge: paidFlow.challenge(), headers: { Accept: 'application/json' },
+    },
+  ]) {
+    for (const signed of [false, true]) {
+      const fetch = t.mock.method(globalThis, 'fetch', () => signed
+        ? new Response('{}', { status: 503 })
+        : Response.json(challenge, { status: 402, headers: { 'PAYMENT-REQUIRED': encoded(challenge) } }));
+      try {
+        const response = await worker.fetch(request('/mcp', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json', Accept: 'application/json, text/event-stream',
+            Authorization: 'Bearer test-token', 'User-Agent': 'test-caller (channel=forged)',
+            'X-Request-Id': 'caller-request-id', 'X-Forwarded-For': '192.0.2.1',
+          },
+          body: JSON.stringify({
+            jsonrpc: '2.0', id: 5, method: 'tools/call',
+            params: { name, arguments: { input: body, ...(signed ? { paymentSignature: signature, confirmPayment: true } : {}) } },
+          }),
+        }), env);
+        const { structuredContent } = (await response.json()).result;
+        assert.equal(structuredContent.status, signed ? 503 : 402);
+        assert.equal(fetch.mock.callCount(), 1);
+        const [target, init] = fetch.mock.calls[0].arguments;
+        assert.equal(target, url);
+        assert.equal(init.method, 'POST');
+        assert.equal(init.body, JSON.stringify(body));
+        assert.deepEqual(init.headers, {
+          ...headers,
+          'Content-Type': 'application/json',
+          'User-Agent': `hyperxosist-fix-error-client/${core.version} (channel=mcp)`,
+          ...(signed ? { 'PAYMENT-SIGNATURE': signature } : {}),
+        });
+      } finally {
+        fetch.mock.restore();
+      }
+    }
+  }
 });
 
 test('MCP lists the paid Fix Error schema, returns an unsigned quote and refuses unconfirmed proofs', async t => {
