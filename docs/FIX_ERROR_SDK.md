@@ -64,7 +64,11 @@ establishes independent settlement. On `reconcileBeforeRetry: true`, or any
 missing delivery after signing, stop and reconcile the original payment and
 result before authorizing another purchase. Do not feed quotes back as payment
 authorization. Optional `channel` (default `sdk`) appears only in the
-non-browser User-Agent; use a short non-sensitive label. The URL is unchanged.
+non-browser User-Agent (`hyperxosist-fix-error-client/<version> (channel=sdk)`);
+use a short non-sensitive label. The Remote MCP Worker uses the same format
+with `channel=mcp` on both paid tools' seller requests, without forwarding the
+caller's User-Agent. The tag changes neither the resource URL nor the payment
+proof. It is attribution metadata, not settlement evidence.
 
 ## Framework tools
 

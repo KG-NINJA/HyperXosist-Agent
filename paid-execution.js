@@ -196,6 +196,7 @@
     const fetchImpl = opts.fetch || (root && typeof root.fetch === 'function' ? root.fetch.bind(root) : null);
     if (typeof fetchImpl !== 'function') return failure(result, 'fetch_unavailable');
     const headers = {Accept: 'application/json', 'Content-Type': 'application/json'};
+    if (opts.sellerUserAgent) headers['User-Agent'] = opts.sellerUserAgent;
     if (signature.value) headers[HEADER_NAMES.paymentSignature] = signature.value;
     const abort = createAbortState(opts.signal, opts.timeoutMs); let response;
     try {

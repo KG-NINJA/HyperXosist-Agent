@@ -32,6 +32,7 @@ export async function executeFixError(input, options = {}) {
   const fetchImpl = options.fetch ?? globalThis.fetch;
   if (typeof fetchImpl !== 'function') return fail('fetch_unavailable');
   if (signal?.aborted) return fail('aborted');
+  if (options.sellerUserAgent) headers['User-Agent'] = options.sellerUserAgent;
   if (signature.value) headers[paymentHeaders.paymentSignature] = signature.value;
 
   const abort = createAbortState(signal, timeoutMs);
