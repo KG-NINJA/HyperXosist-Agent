@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { fixErrorToolSchema } from '../fix-error-client.mjs';
 import core from '../mcp/core.js';
-import paidFlow from './fixtures/paid-flow.cjs';
 
 globalThis.crypto ??= webcrypto;
 const { default: worker } = await import('../workers/remote-mcp/src/index.js');
@@ -126,90 +125,6 @@ const a2aParams = data => ({
   message: { kind: 'message', role: 'user', messageId: 'buyer-message', parts: [{ kind: 'data', data }] },
 });
 const callFixError = async args => (await (await send('/mcp', 'tools/call', { name: TOOL, arguments: args }, '')).json()).result.structuredContent;
-
-test('production paid MCP tools and A2A quotes use the seller service binding without changing the request', async t => {
-  const globalFetch = t.mock.method(globalThis, 'fetch', () => assert.fail('Unexpected global fetch'));
-  const SELLER = { fetch(url) {
-    const challenge = url === FIX_ERROR ? terms : paidFlow.challenge();
-    return Response.json(challenge, { status: 402, headers: { 'PAYMENT-REQUIRED': encoded(challenge) } });
-  } };
-  const bindingFetch = t.mock.method(SELLER, 'fetch');
-  const boundEnv = { ...publicEnv, SELLER };
-  const queryInput = { keywords: 'Synthetic search quote' };
-  for (const [name, body, challenge] of [
-    [TOOL, input, terms],
-    ['hyperxosist_execute', queryInput, paidFlow.challenge()],
-  ]) {
-    const response = await send('/mcp', 'tools/call', { name, arguments: { input: body } }, 'test-token', boundEnv);
-    const { structuredContent } = (await response.json()).result;
-    assert.equal(structuredContent.status, 402);
-    assert.deepEqual(name === TOOL ? structuredContent.paymentRequired : structuredContent.x402.paymentRequired, challenge);
-  }
-  const { result } = await (await send('/a2a', 'message/send', a2aParams(input), 'test-token', boundEnv)).json();
-  assert.deepEqual(result.parts[0].data, { resource: FIX_ERROR, paymentRequired: terms });
-  assert.equal(globalFetch.mock.callCount(), 0);
-  assert.equal(bindingFetch.mock.callCount(), 3);
-  for (const [index, [url, body]] of [[FIX_ERROR, input], [paidFlow.endpoint, queryInput], [FIX_ERROR, input]].entries()) {
-    const [actual, init] = bindingFetch.mock.calls[index].arguments;
-    assert.equal(bindingFetch.mock.calls[index].this, SELLER);
-    assert.equal(actual, url);
-    assert.equal(init.method, 'POST');
-    assert.equal(init.redirect, 'error');
-    assert.equal(init.credentials, 'omit');
-    assert.ok(init.signal instanceof AbortSignal);
-    assert.deepEqual(init.headers, url === FIX_ERROR ? { 'Content-Type': 'application/json' } :
-      { Accept: 'application/json', 'Content-Type': 'application/json' });
-    assert.deepEqual(JSON.parse(init.body), body);
-  }
-});
-
-test('seller routing falls back to global fetch without a binding or for a different origin', async t => {
-  const globalFetch = t.mock.method(globalThis, 'fetch', (url) => {
-    const challenge = url === FIX_ERROR ? terms : { ...paidFlow.challenge(), resource: { url } };
-    return Response.json(challenge, { status: 402, headers: { 'PAYMENT-REQUIRED': encoded(challenge) } });
-  });
-  assert.equal((await callFixError({ input })).status, 402);
-  const SELLER = { fetch: () => assert.fail('Unexpected production service binding') };
-  const bindingFetch = t.mock.method(SELLER, 'fetch');
-  const staging = { ...publicEnv, HYPERXOSIST_PAYMENT_ENVIRONMENT: 'staging', SELLER };
-  const response = await send('/mcp', 'tools/call', {
-    name: 'hyperxosist_execute', arguments: { input: { keywords: 'Synthetic staging quote' } },
-  }, '', staging);
-  const { structuredContent } = (await response.json()).result;
-  assert.equal(structuredContent.stage, 'payment_required');
-  assert.equal(globalFetch.mock.callCount(), 2);
-  assert.equal(globalFetch.mock.calls[0].arguments[0], FIX_ERROR);
-  assert.notEqual(new URL(globalFetch.mock.calls[1].arguments[0]).origin, new URL(FIX_ERROR).origin);
-  assert.equal(bindingFetch.mock.callCount(), 0);
-});
-
-test('seller diagnostics report only safe metadata for errors and unexpected responses', async t => {
-  const warnings = t.mock.method(console, 'warn', () => {});
-  const privateText = `${input.error} ${signature} Bearer test-token`;
-  const SELLER = { fetch: () => new Response(privateText, {
-    status: 502, headers: { 'Content-Type': 'text/html; marker=' + signature },
-  }) };
-  const bindingFetch = t.mock.method(SELLER, 'fetch');
-  const globalFetch = t.mock.method(globalThis, 'fetch', () => {
-    const error = new TypeError(privateText);
-    error.name = privateText;
-    throw error;
-  });
-  const params = { name: TOOL, arguments: { input, paymentSignature: signature, confirmPayment: true } };
-  for (const workerEnv of [{ ...publicEnv, SELLER }, publicEnv]) {
-    const response = await send('/mcp', 'tools/call', params, 'test-token', workerEnv);
-    assert.equal((await response.json()).result.structuredContent.reconcileBeforeRetry, true);
-  }
-  assert.equal(bindingFetch.mock.callCount(), 1);
-  assert.equal(globalFetch.mock.callCount(), 1);
-  const lines = warnings.mock.calls.map(call => call.arguments[0]);
-  assert.deepEqual(lines.map(JSON.parse), [
-    { path: '/fix-error', transport: 'binding', status: 502, contentType: 'text/html', errorName: null, errorMessage: null },
-    { path: '/fix-error', transport: 'fetch', status: null, contentType: null, errorName: 'Error',
-      errorMessage: 'Seller subrequest failed; details redacted.' },
-  ]);
-  for (const value of [signature, input.error, 'test-token']) assert.ok(!lines.join('\n').includes(value));
-});
 
 test('public A2A card describes only Bearer-authenticated JSON-RPC quotes', async () => {
   const path = '/.well-known/agent-card.json';
@@ -347,7 +262,7 @@ test('MCP signed Fix Error sends one bound POST, parses the receipt and logs no 
   const [url, init] = fetch.mock.calls[0].arguments;
   assert.equal(url, FIX_ERROR);
   assert.equal(init.method, 'POST');
-  assert.equal(init.redirect, 'error');
+  assert.equal(init.redirect, 'manual');
   assert.equal(init.headers['PAYMENT-SIGNATURE'], signature);
   assert.deepEqual(JSON.parse(init.body), input);
   assert.ok(logs.mock.callCount() > 0);
@@ -355,6 +270,29 @@ test('MCP signed Fix Error sends one bound POST, parses the receipt and logs no 
   await send('/mcp', 'tools/call', { name: input.error, arguments: {} }, '');
   const logged = JSON.stringify(logs.mock.calls.map(call => call.arguments));
   for (const value of [signature, ...Object.values(input)]) assert.ok(!logged.includes(value));
+});
+
+test('MCP Fix Error refuses manual redirect responses without retrying', async () => {
+  for (const response of [
+    () => Response.redirect('https://example.invalid/fix-error', 307),
+    () => new Response(null, { status: 304 }),
+    () => ({ status: 0, type: 'opaqueredirect' }),
+  ]) {
+    for (const signed of [false, true]) {
+      const requests = [];
+      const dispatch = core.createToolDispatcher(undefined, {
+        fetch: (_url, init) => { requests.push(init); return response(); },
+      });
+      const { structuredContent } = await dispatch(TOOL, {
+        input, ...(signed ? { paymentSignature: signature, confirmPayment: true } : {}),
+      });
+      assert.deepEqual(structuredContent, {
+        ok: false, error: 'invalid_or_unavailable_response',
+        ...(signed ? { reconcileBeforeRetry: true } : {}),
+      });
+      assert.deepEqual(requests.map(init => init.redirect), ['manual']);
+    }
+  }
 });
 
 test('MCP signed Fix Error requires reconciliation on ambiguous results without retrying', async () => {

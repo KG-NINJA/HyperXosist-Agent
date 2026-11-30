@@ -202,8 +202,12 @@
       response = await boundedWait(() => {
         result.paymentAttempted = Boolean(signature.value);
         result.paid = signature.value ? null : false;
-        return fetchImpl(payment.paymentEndpoint, {method: 'POST', headers, body: serialized, cache: 'no-store', credentials: 'omit', redirect: 'error', signal: abort.signal});
+        return fetchImpl(payment.paymentEndpoint, {method: 'POST', headers, body: serialized, cache: 'no-store', credentials: 'omit', redirect: 'manual', signal: abort.signal});
       }, abort.signal);
+      if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
+        cancelBody(response);
+        return failure(result, 'network_error');
+      }
       result.status = Number(response.status) || 0;
       if (response.redirected) throw new Error('invalid_response_header');
       const id = safeHeader(response.headers, 'X-Request-Id');
