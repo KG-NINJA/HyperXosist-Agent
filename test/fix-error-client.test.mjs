@@ -167,3 +167,38 @@ test('adapters hand definitions to caller-supplied framework factories', () => {
   assert.equal(c.fields.schema, fixErrorToolSchema);
   assert.equal(typeof c.fn, 'function');
 });
+
+test('each adapter forwards the framework cancellation signal', async () => {
+  const args = { ...input, confirmPayment: true };
+  const signal = AbortSignal.abort(new DOMException('Cancelled', 'AbortError'));
+  let attempts = 0;
+  const fetch = async (_, request) => {
+    assert.equal(request.signal, signal);
+    attempts++;
+    request.signal.throwIfAborted();
+  };
+  const expected = { ok: false, reconcileBeforeRetry: true };
+  assert.deepEqual(await toOpenAIAgentsTool({ fetch }).execute(args, {}, { signal }), expected);
+  assert.deepEqual(await toVercelAITool({ fetch }).execute(args, { abortSignal: signal }), expected);
+  assert.deepEqual(await toLangChainTool({ fetch }).invoke(args, { signal }), expected);
+  assert.equal(attempts, 3);
+});
+
+test('either the explicit or per-call signal can cancel an in-flight adapter request', async () => {
+  for (const cancelExplicitly of [true, false]) {
+    const explicit = new AbortController();
+    const perCall = new AbortController();
+    const reason = new Error('cancelled');
+    let observed;
+    const fetch = async (_, { signal }) => {
+      (cancelExplicitly ? explicit : perCall).abort(reason);
+      observed = signal.reason;
+      signal.throwIfAborted();
+    };
+    const tool = toVercelAITool({ fetch, signal: explicit.signal });
+    assert.deepEqual(await tool.execute({ ...input, confirmPayment: true }, { abortSignal: perCall.signal }), {
+      ok: false, reconcileBeforeRetry: true,
+    });
+    assert.equal(observed, reason);
+  }
+});
