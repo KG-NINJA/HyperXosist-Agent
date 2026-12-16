@@ -1,4 +1,4 @@
-import {validateCatalog,inspectInput,preparePurchase,ERROR_TEXT} from '../buyer-preflight.mjs';
+import {validateCatalog,inspectInput,preparePurchase,maskErrorExcerpt,ERROR_TEXT} from '../buyer-preflight.mjs';
 const $=id=>document.getElementById(id);
 const COPY={
   'fix-error':{purpose:'ビルド・デプロイ・コマンドの失敗から、次に確認することを整理します。',output:'receiptの中に root_cause / next_command / retry_plan / risk_note / prevention_note / generated_at が入ります。',limit:'ルールベースの提案です。リポジトリ調査・自動修復・修復の保証はありません。',alternative:'ローカルのデバッガや手元のモデルで解決できるなら、購入は不要です。',preview:'https://api.kgninja.dev/fix-error/preview'},
@@ -57,4 +57,21 @@ $('save-plan').addEventListener('click',()=>{
   a.href=url;a.download='purchase-request.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   $('action-feedback').textContent='保存したJSONには入力内容が含まれます。非公開で保管してください。自動購入の権限は含みません。';
 });
+function clearRedaction(){
+  $('redaction-source').value='';
+  $('redaction-result').value='';
+  $('redaction-feedback').textContent='';
+  $('redact').disabled=true;
+}
+$('redaction-source').addEventListener('input',()=>{
+  $('redact').disabled=!$('redaction-source').value.trim();
+  $('redaction-result').value='';
+  $('redaction-feedback').textContent='';
+});
+$('redact').addEventListener('click',()=>{
+  $('redaction-result').value=maskErrorExcerpt($('redaction-source').value);
+  $('redaction-feedback').textContent='候補を作成しました。共有する前に、機密情報が残っていないか確認してください。';
+});
+$('clear-redaction').addEventListener('click',clearRedaction);
+window.addEventListener('pagehide',clearRedaction);
 init();
