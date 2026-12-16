@@ -10,9 +10,14 @@ const inspect=(id,input)=>inspectInput(catalog,id,JSON.stringify(input));
 test('masking a Windows profile path removes the full username including spaces',()=>{
  assert.equal(maskErrorExcerpt('Build failed at "C:\\Users\\Taro Yamada\\repo"'), 'Build failed at "C:\\Users\\[REDACTED USER]\\repo"');
 });
+test('masking auth credentials preserves diagnostic text',()=>{
+ assert.equal(maskErrorExcerpt('Basic authentication failed\nBearer token expired'),'Basic authentication failed\nBearer token expired');
+ assert.equal(maskErrorExcerpt('Basic Zm9vOmJhcg== rejected; Bearer fixture-token expired'),'Basic [REDACTED CREDENTIAL] rejected; Bearer [REDACTED CREDENTIAL] expired');
+ assert.equal(maskErrorExcerpt('HTTP 401 Authorization: Bearer xyz was rejected'),'HTTP 401 Authorization: Bearer [REDACTED CREDENTIAL] was rejected');
+});
 test('the manual service intake helper masks common private data without altering other lines',()=>{
  const input=['CI: fixture failed','Authorization: Basic YWJj','{"password":"fake pwd"}','CI_TOKEN=x','dev@example.test','C:\\Users\\dev\\repo','/home/dev/build','-----BEGIN PRIVATE KEY-----','fake key material','-----END PRIVATE KEY-----','exit 1'].join('\n');
- assert.equal(maskErrorExcerpt(input),['CI: fixture failed','[REDACTED LINE]','[REDACTED LINE]','[REDACTED LINE]','[REDACTED EMAIL]','C:\\Users\\[REDACTED USER]\\repo','/home/[REDACTED USER]/build','[REDACTED PRIVATE KEY]','exit 1'].join('\n'));
+ assert.equal(maskErrorExcerpt(input),['CI: fixture failed','Authorization: Basic [REDACTED CREDENTIAL]','[REDACTED LINE]','[REDACTED LINE]','[REDACTED EMAIL]','C:\\Users\\[REDACTED USER]\\repo','/home/[REDACTED USER]/build','[REDACTED PRIVATE KEY]','exit 1'].join('\n'));
  assert.equal(maskErrorExcerpt('trace\n-----BEGIN OPENSSH PRIVATE KEY-----\nunfinished'),'trace\n[REDACTED PRIVATE KEY]');
 });
 for(const id of SERVICE_IDS){
