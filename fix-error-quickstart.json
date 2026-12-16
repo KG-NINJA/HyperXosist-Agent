@@ -8,6 +8,12 @@
   "source_of_truth": "https://api.kgninja.dev/openapi.json",
   "free_preview": "https://api.kgninja.dev/fix-error/preview",
   "guide": "docs/BUY_FIX_ERROR.md",
+  "manual_escalation": {
+    "when": "A recurring coding-agent, build, or CI failure remains unresolved after local triage or the free preview.",
+    "offer": "https://api.kgninja.dev/error-fix-service",
+    "method": "GET",
+    "automatic_purchase": false
+  },
   "scope": {
     "returns": [
       "root_cause",

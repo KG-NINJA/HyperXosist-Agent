@@ -53,6 +53,14 @@ test('the free/local path remains available', () => {
   assert.equal(recipe.scope.prefer_local_when_sufficient, true);
   assert.match(guide, /local debugger/);
 });
+test('the receipt quickstart can discover the separate manual offer without payment', () => {
+  const offer = JSON.parse(read('agent-use.json')).paidErrorFixService;
+  const escalation = recipe.manual_escalation;
+  assert.equal(escalation.offer, offer.offer);
+  assert.notEqual(escalation.offer, recipe.resource);
+  assert.equal(escalation.method, 'GET');
+  assert.equal(escalation.automatic_purchase, false);
+});
 test('three useful requests conform to the recorded request contract', () => {
   assert.equal(recipe.request_examples.length, 3);
   assert.equal(recipe.request_schema.additionalProperties, false);
