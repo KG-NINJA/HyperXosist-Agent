@@ -22,6 +22,15 @@ try{
  await context.route('**/*',async route=>{const r=route.request();calls.push({url:r.url(),method:r.method()});if(!r.url().startsWith(origin+'/'))await route.abort();else await route.continue();});
  const page=await context.newPage();page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
  await page.goto(origin+'/first-purchase.html');await page.locator('#preparer').waitFor();
+ const requestsBeforeRedaction=calls.length;
+ await page.locator('#local-error-check summary').click();
+ await page.locator('#redaction-source').fill('CI fixture failed\ndev@example.test\nAPI_KEY=fixture');
+ await page.locator('#redact').click();
+ assert.equal(await page.locator('#redaction-result').inputValue(),'CI fixture failed\n[REDACTED EMAIL]\n[REDACTED LINE]');
+ await page.locator('#clear-redaction').click();
+ assert.equal(await page.locator('#redaction-source').inputValue(),'');
+ assert.equal(await page.locator('#redaction-result').inputValue(),'');
+ assert.equal(calls.length,requestsBeforeRedaction);
  // Exercise the actual browser bridge with native responses and injected OFFLINE transport.
  await page.addScriptTag({url:origin+'/payment-endpoints.js'});
  await page.addScriptTag({url:origin+'/paid-execution.js'});

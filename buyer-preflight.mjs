@@ -63,6 +63,24 @@ function matches(value,schema,depth=0) {
 function sensitive(text) {
   return /-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----|\bBearer\s+[A-Za-z0-9._~+\/-]{8,}|\bsk-(?:proj-)?[A-Za-z0-9_-]{16,}|\b(?:api[_-]?key|access[_-]?token|password|payment[-_]?signature|private[_-]?key)\s*[:=]\s*["']?[^\s"',}{]{8,}/i.test(text);
 }
+export function maskErrorExcerpt(text) {
+  return text
+    .replace(/-----BEGIN [^\r\n-]*PRIVATE KEY-----[\s\S]*?(?:-----END [^\r\n-]*PRIVATE KEY-----|$)/gi,'[REDACTED PRIVATE KEY]')
+    .replace(/^.*(?:^|[^A-Z0-9\r\n])(?:(?:cookie|api[_-]?key|token|password|passwd|secret|payment[-_]?signature|private[_-]?key|seed[-_ ]?phrase)["']?[ \t]*[:=]|authorization["']?[ \t]*[:=](?![ \t]*["']?(?:basic|bearer)[ \t]+[A-Za-z0-9+/=_~.-])).*$/gim,'[REDACTED LINE]')
+    .replace(/\b(authorization["']?[ \t]*[:=][ \t]*["']?)?(basic|bearer)([ \t]+)([A-Za-z0-9+/=_~.-]+)/gi,(match,header,scheme,space,value)=>{
+      if(!header){
+        if(scheme.toLowerCase()==='basic'){
+          try{if(!atob(value).includes(':'))return match;}
+          catch{return match;}
+        }else if(value.length<8)return match;
+      }
+      return (header||'')+scheme+space+'[REDACTED CREDENTIAL]';
+    })
+    .replace(/^.*\b(?:gh[pousr]_|github_pat_|sk-)[A-Za-z0-9_-]{8,}.*$/gim,'[REDACTED LINE]')
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,'[REDACTED EMAIL]')
+    .replace(/(\/(?:home|Users)\/)[^/\\\s"']+/gi,'$1[REDACTED USER]')
+    .replace(/([A-Z]:\\Users\\)[^/\\\r\n\t"'<>:|?*]+(?=\\)/gi,'$1[REDACTED USER]');
+}
 // Called only after the bounded known schema passes. Never echo matched values.
 function sensitiveTree(value,depth=0) {
   if(depth>12)return true;
