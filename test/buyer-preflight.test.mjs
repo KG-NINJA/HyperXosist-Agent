@@ -7,6 +7,9 @@ const catalog=JSON.parse(readFileSync(new URL('../service-offers.json',import.me
 const clone=x=>structuredClone(x);
 const text=id=>JSON.stringify(catalog.services.find(s=>s.id===id).example_request);
 const inspect=(id,input)=>inspectInput(catalog,id,JSON.stringify(input));
+test('masking a Windows profile path removes the full username including spaces',()=>{
+ assert.equal(maskErrorExcerpt('Build failed at "C:\\Users\\Taro Yamada\\repo"'), 'Build failed at "C:\\Users\\[REDACTED USER]\\repo"');
+});
 test('the manual service intake helper masks common private data without altering other lines',()=>{
  const input=['CI: fixture failed','Authorization: Basic YWJj','{"password":"fake pwd"}','CI_TOKEN=x','dev@example.test','C:\\Users\\dev\\repo','/home/dev/build','-----BEGIN PRIVATE KEY-----','fake key material','-----END PRIVATE KEY-----','exit 1'].join('\n');
  assert.equal(maskErrorExcerpt(input),['CI: fixture failed','[REDACTED LINE]','[REDACTED LINE]','[REDACTED LINE]','[REDACTED EMAIL]','C:\\Users\\[REDACTED USER]\\repo','/home/[REDACTED USER]/build','[REDACTED PRIVATE KEY]','exit 1'].join('\n'));
