@@ -10,6 +10,9 @@ const inspect=(id,input)=>inspectInput(catalog,id,JSON.stringify(input));
 test('masking a Windows profile path removes the full username including spaces',()=>{
  assert.equal(maskErrorExcerpt('Build failed at "C:\\Users\\Taro Yamada\\repo"'), 'Build failed at "C:\\Users\\[REDACTED USER]\\repo"');
 });
+test('masking an unquoted Windows profile path preserves the path suffix and diagnostic',()=>{
+ assert.equal(maskErrorExcerpt("C:\\Users\\Taro Yamada\\app\\x.js: Cannot find module 'y'"),"C:\\Users\\[REDACTED USER]\\app\\x.js: Cannot find module 'y'");
+});
 test('masking auth credentials preserves diagnostic text',()=>{
  assert.equal(maskErrorExcerpt('Basic authentication failed\nBearer token expired'),'Basic authentication failed\nBearer token expired');
  assert.equal(maskErrorExcerpt('Basic Zm9vOmJhcg== rejected; Bearer fixture-token expired'),'Basic [REDACTED CREDENTIAL] rejected; Bearer [REDACTED CREDENTIAL] expired');
