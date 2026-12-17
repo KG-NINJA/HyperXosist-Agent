@@ -13,6 +13,21 @@ test('masking a Windows profile path removes the full username including spaces'
 test('masking an unquoted Windows profile path preserves the path suffix and diagnostic',()=>{
  assert.equal(maskErrorExcerpt("C:\\Users\\Taro Yamada\\app\\x.js: Cannot find module 'y'"),"C:\\Users\\[REDACTED USER]\\app\\x.js: Cannot find module 'y'");
 });
+test('masking a bare Windows profile path preserves its delimiter and diagnostic',()=>{
+ assert.equal(maskErrorExcerpt('Home: C:\\Users\\Taro Yamada\r\nExit 1'),'Home: C:\\Users\\[REDACTED USER]\r\nExit 1');
+ assert.equal(maskErrorExcerpt('C:\\Users\\taro: error'),'C:\\Users\\[REDACTED USER]: error');
+ assert.equal(maskErrorExcerpt('C:\\Users\\Taro Yamada,\tpermission denied'),'C:\\Users\\[REDACTED USER],\tpermission denied');
+ assert.equal(maskErrorExcerpt('C:\\Users\\Taro Yamada  access denied'),'C:\\Users\\[REDACTED USER]  access denied');
+ assert.equal(maskErrorExcerpt("C:\\Users\\taro Cannot find module 'y'"),"C:\\Users\\[REDACTED USER] Cannot find module 'y'");
+});
+test('adjacent Windows paths keep both drive prefixes and mask both profile names',()=>{
+ assert.equal(maskErrorExcerpt('C:\\Users\\Taro Yamada C:\\Users\\hanako\\app.js'),'C:\\Users\\[REDACTED USER] C:\\Users\\[REDACTED USER]\\app.js');
+});
+test('quoted Windows profile names include punctuation up to the path separator or closing quote',()=>{
+ assert.equal(maskErrorExcerpt('Home: "C:\\Users\\Taro (Dev)"'),'Home: "C:\\Users\\[REDACTED USER]"');
+ assert.equal(maskErrorExcerpt("'C:\\Users\\Taro [Dev]'"),"'C:\\Users\\[REDACTED USER]'");
+ assert.equal(maskErrorExcerpt('"C:\\Users\\Taro (Dev)\\app.js"'),'"C:\\Users\\[REDACTED USER]\\app.js"');
+});
 test('masking auth credentials preserves diagnostic text',()=>{
  assert.equal(maskErrorExcerpt('Basic authentication failed\nBearer token expired'),'Basic authentication failed\nBearer token expired');
  assert.equal(maskErrorExcerpt('Basic Zm9vOmJhcg== rejected; Bearer fixture-token expired'),'Basic [REDACTED CREDENTIAL] rejected; Bearer [REDACTED CREDENTIAL] expired');

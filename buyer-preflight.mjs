@@ -79,7 +79,8 @@ export function maskErrorExcerpt(text) {
     .replace(/^.*\b(?:gh[pousr]_|github_pat_|sk-)[A-Za-z0-9_-]{8,}.*$/gim,'[REDACTED LINE]')
     .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi,'[REDACTED EMAIL]')
     .replace(/(\/(?:home|Users)\/)[^/\\\s"']+/gi,'$1[REDACTED USER]')
-    .replace(/([A-Z]:\\Users\\)[^/\\\r\n\t"'<>:|?*]+(?=\\)/gi,'$1[REDACTED USER]');
+    .replace(/((["'])[A-Z]:\\Users\\)(?:(?!\2)[^/\\\r\n<>:|?*])+(?=\\|\2)/gi,'$1[REDACTED USER]')
+    .replace(/([A-Z]:\\Users\\)(?:[^/\\\r\n\t"'<>:|?*]+(?=\\)|[^/\\\s"'<>:|?*,;()[\]{}]+(?:(?: (?![A-Z]:\\)[^/\\\s"'<>:|?*,;()[\]{}]+)*(?=["':,;()[\]{}]|\t| {2}|[ \t]+[A-Z]:\\|[ \t]*$)|(?=[ \t])))/gim,'$1[REDACTED USER]');
 }
 // Called only after the bounded known schema passes. Never echo matched values.
 function sensitiveTree(value,depth=0) {
