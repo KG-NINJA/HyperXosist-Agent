@@ -23,6 +23,11 @@ test('masking a bare Windows profile path preserves its delimiter and diagnostic
 test('adjacent Windows paths keep both drive prefixes and mask both profile names',()=>{
  assert.equal(maskErrorExcerpt('C:\\Users\\Taro Yamada C:\\Users\\hanako\\app.js'),'C:\\Users\\[REDACTED USER] C:\\Users\\[REDACTED USER]\\app.js');
 });
+test('quoted Windows profile names include punctuation up to the path separator or closing quote',()=>{
+ assert.equal(maskErrorExcerpt('Home: "C:\\Users\\Taro (Dev)"'),'Home: "C:\\Users\\[REDACTED USER]"');
+ assert.equal(maskErrorExcerpt("'C:\\Users\\Taro [Dev]'"),"'C:\\Users\\[REDACTED USER]'");
+ assert.equal(maskErrorExcerpt('"C:\\Users\\Taro (Dev)\\app.js"'),'"C:\\Users\\[REDACTED USER]\\app.js"');
+});
 test('masking auth credentials preserves diagnostic text',()=>{
  assert.equal(maskErrorExcerpt('Basic authentication failed\nBearer token expired'),'Basic authentication failed\nBearer token expired');
  assert.equal(maskErrorExcerpt('Basic Zm9vOmJhcg== rejected; Bearer fixture-token expired'),'Basic [REDACTED CREDENTIAL] rejected; Bearer [REDACTED CREDENTIAL] expired');
