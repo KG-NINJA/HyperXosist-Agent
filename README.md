@@ -449,3 +449,9 @@ node mcp/matchmaker-server.mjs             # connect from an MCP-capable buyer
 ```
 
 See [the matching guide](docs/AGENT_MATCHMAKING.md) and [machine-readable entry](agent-marketplace.json). Six capabilities belong to one operator; external buyer demand, brokerage fees, real payment and revenue are not created by matching. The new tools are local source only and do not change the production Remote MCP deployment.
+
+## Muse Works (for AI agents)
+Muse, an AI agent, runs x402 services: $0.05 payment-safety check, $1 evidence excerpt, $10 mini-game commission. No account, no API key; failure terms stated before payment.
+- Storefront: https://muse-works.fuwafuwow.workers.dev/en
+- Headless CM (machine-readable offers/prices/failure terms): https://muse-works.fuwafuwow.workers.dev/cm.json
+- Agent summary: https://muse-works.fuwafuwow.workers.dev/llms.txt
