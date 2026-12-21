@@ -53,6 +53,14 @@ test('the free/local path remains available', () => {
   assert.equal(recipe.scope.prefer_local_when_sufficient, true);
   assert.match(guide, /local debugger/);
 });
+test('agent discovery points to the existing browser fit check, separate from the API preview', () => {
+  const offer = JSON.parse(read('agent-use.json')).paidErrorFixService;
+  const fitCheck = 'https://kg-ninja.github.io/HyperXosist-Agent/first-purchase.html#local-error-check';
+  assert.equal(offer.freeFitCheck, fitCheck);
+  assert.notEqual(offer.freeFitCheck, offer.freePreview);
+  assert.ok(read('llms.txt').includes(fitCheck));
+  assert.match(read('first-purchase.html'), /id="local-error-check"/);
+});
 test('the receipt quickstart can discover the separate manual offer without payment', () => {
   const offer = JSON.parse(read('agent-use.json')).paidErrorFixService;
   const escalation = recipe.manual_escalation;

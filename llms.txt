@@ -185,6 +185,7 @@ Only the buyer's approved wallet host can authorize spending and disclosure. The
 
 For recurring coding-agent loops and specific build/CI failures that the free preview or 0.01 USDC receipt cannot resolve, the owner manually reviews one redacted failure and delivers a fix plan and a proposed patch where feasible within two business days after confirmed payment. Full refund if not delivered on time; buyer data deleted 30 days after delivery. No guaranteed resolution or repository access.
 
+- Free fit check for a human operator: https://kg-ninja.github.io/HyperXosist-Agent/first-purchase.html#local-error-check. Use the checklist and local redaction helper to prepare one failure. Inputs are not sent or stored; no signup, wallet, or payment is needed. This is a browser page, not an API endpoint or a purchase prerequisite.
 - Machine-readable offer: https://kg-ninja.github.io/HyperXosist-Agent/agent-use.json (`paidErrorFixService`)
 - Live terms and unsigned x402 quote: https://api.kgninja.dev/error-fix-service (`GET` for terms, `POST` for quote). Check that `GET` returns `available: true` before purchase.
 - Use a private buyer-generated UUID v4 `order_token`; after a signed submission, check `/error-fix-service/status` with the same token before considering any other payment.

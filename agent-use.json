@@ -509,6 +509,7 @@
     "resource": "https://api.kgninja.dev/error-fix-service",
     "method": "POST",
     "canonicalOpenApi": "https://api.kgninja.dev/openapi.json",
+    "freeFitCheck": "https://kg-ninja.github.io/HyperXosist-Agent/first-purchase.html#local-error-check",
     "freePreview": "https://api.kgninja.dev/fix-error/preview",
     "lowerCostReceipt": "https://api.kgninja.dev/fix-error",
     "payment": {
